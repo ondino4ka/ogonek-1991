@@ -2,7 +2,9 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>ОГОНЁК 1991: ПАМЯТЬ ДВОРА</title>
 <style>
   :root {
@@ -30,6 +32,7 @@
   html, body {
     width: 100%;
     height: 100%;
+    height: 100dvh;
     overflow: hidden;
     background: var(--bg);
     font-family: 'Courier New', 'Lucida Console', monospace;
@@ -40,9 +43,12 @@
     position: relative;
     width: 100%;
     height: 100%;
+    height: 100dvh;
+    overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
+    touch-action: none;
     background:
       radial-gradient(ellipse at 50% 85%, rgba(255, 110, 80, 0.08), transparent 55%),
       linear-gradient(180deg, #060b14 0%, #0b1426 60%, #09101f 100%);
@@ -50,6 +56,7 @@
 
   canvas#game {
     display: block;
+    flex-shrink: 0;
     image-rendering: pixelated;
     image-rendering: crisp-edges;
     box-shadow: 0 0 0 2px #1c2c47, 0 18px 60px rgba(0, 0, 0, 0.78);
@@ -60,7 +67,7 @@
   /* In-game HUD */
   #hud {
     position: absolute;
-    top: 12px;
+    top: max(10px, env(safe-area-inset-top));
     left: 50%;
     transform: translateX(-50%);
     width: min(96vw, 1120px);
@@ -1085,16 +1092,27 @@
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const aspect = W / H;
-    let cw = vw;
-    let ch = vw / aspect;
-    if (ch > vh) {
-      ch = vh;
-      cw = vh * aspect;
+    let cw, ch;
+    if (vh > vw * 1.1) {
+      // Portrait mobile: zoom in generously so windows, flame & people are big and crisp!
+      // Keeps ~250 logical px horizontally centered around the flame (flame sits ~32% from left).
+      const scale = Math.max(vw / W, Math.min(vh / H, vw / 250));
+      cw = W * scale;
+      ch = H * scale;
+    } else {
+      // Desktop & landscape mobile: fill viewport cleanly at native 16:9
+      cw = vw;
+      ch = vw / aspect;
+      if (ch > vh) {
+        ch = vh;
+        cw = vh * aspect;
+      }
     }
     canvas.style.width = `${Math.floor(cw)}px`;
     canvas.style.height = `${Math.floor(ch)}px`;
   }
   window.addEventListener('resize', fitCanvas);
+  window.addEventListener('orientationchange', () => setTimeout(fitCanvas, 120));
   fitCanvas();
 
   // Draw one of the 6 rich Soviet interior window scenes
@@ -2304,14 +2322,23 @@
     input.pointerActive = true;
   }
 
-  canvas.addEventListener('pointermove', (e) => {
+  const wrapEl = document.getElementById('wrap');
+  wrapEl.addEventListener('pointermove', (e) => {
     if (state.mode === 'playing') updatePointer(e.clientY);
   });
-  canvas.addEventListener('pointerdown', (e) => {
+  wrapEl.addEventListener('pointerdown', (e) => {
     sound.unlock();
+    if (e.target.closest('button')) return;
     if (state.mode === 'playing') updatePointer(e.clientY);
   });
-  canvas.addEventListener('touchmove', (e) => {
+  wrapEl.addEventListener('touchstart', (e) => {
+    sound.unlock();
+    if (e.target.closest('button')) return;
+    if (state.mode === 'playing' && e.touches[0]) {
+      updatePointer(e.touches[0].clientY);
+    }
+  }, { passive: true });
+  wrapEl.addEventListener('touchmove', (e) => {
     if (state.mode === 'playing' && e.touches[0]) {
       e.preventDefault();
       updatePointer(e.touches[0].clientY);
