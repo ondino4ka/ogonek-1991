@@ -797,41 +797,63 @@
     return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
   }
 
-  // Dithered horizontal/rect fill helper
+  // Cached 4x4 Bayer dither CanvasPatterns (turns ~50,000 fillRect calls/frame into ~15!)
+  const ditherPatternCache = new Map();
   function fillDitherRect(x, y, w, h, color, density = 0.5) {
-    ctx.fillStyle = color;
-    const x0 = Math.round(x), y0 = Math.round(y);
-    const x1 = x0 + Math.round(w), y1 = y0 + Math.round(h);
+    const rw = Math.round(w), rh = Math.round(h);
+    if (rw <= 0 || rh <= 0) return;
     const thr = Math.round(density * 16);
-    for (let py = y0; py < y1; py++) {
-      const row = BAYER4[((py % 4) + 4) % 4];
-      for (let px = x0; px < x1; px++) {
-        if (row[((px % 4) + 4) % 4] < thr) {
-          ctx.fillRect(px, py, 1, 1);
+    if (thr <= 0) return;
+    const key = color + '|' + thr;
+    let pat = ditherPatternCache.get(key);
+    if (!pat) {
+      const pc = document.createElement('canvas');
+      pc.width = 4; pc.height = 4;
+      const pctx = pc.getContext('2d');
+      pctx.fillStyle = color;
+      for (let py = 0; py < 4; py++) {
+        for (let px = 0; px < 4; px++) {
+          if (BAYER4[py][px] < thr) pctx.fillRect(px, py, 1, 1);
         }
       }
+      pat = ctx.createPattern(pc, 'repeat');
+      ditherPatternCache.set(key, pat);
     }
+    ctx.fillStyle = pat;
+    ctx.fillRect(Math.round(x), Math.round(y), rw, rh);
   }
 
-  // Soft pixel radial glow (true pixelated circles — organic & strictly integer-grid)
+  // Cached offscreen pixel-stepped radial glow sprites (1 drawImage instead of ~200 fillRects!)
+  const glowSpriteCache = new Map();
   function drawPixelGlow(cx, cy, r, rgb, alpha = 0.25) {
     const ix = Math.round(cx);
     const iy = Math.round(cy);
     const ir = Math.round(r);
-    if (ix + ir < 0 || ix - ir > W || iy + ir < 0 || iy - ir > H) return;
-    const layers = 5;
-    for (let i = layers; i >= 1; i--) {
-      const rr = Math.max(1, Math.round((ir * i) / layers));
-      const a = alpha * (1 - (i - 1) / (layers + 0.25)) * 0.52;
-      ctx.fillStyle = `rgba(${rgb},${a.toFixed(3)})`;
-      const rr2 = rr * rr;
-      for (let dy = -rr; dy <= rr; dy += 2) {
-        const dx = Math.floor(Math.sqrt(rr2 - dy * dy));
-        if (dx > 0) {
-          ctx.fillRect(ix - dx, iy + dy, dx * 2, 2);
+    if (ir <= 0 || ix + ir < 0 || ix - ir > W || iy + ir < 0 || iy - ir > H) return;
+    let spr = glowSpriteCache.get(rgb);
+    if (!spr) {
+      const sz = 64;
+      const half = 32;
+      spr = document.createElement('canvas');
+      spr.width = sz; spr.height = sz;
+      const sctx = spr.getContext('2d');
+      const layers = 5;
+      for (let i = layers; i >= 1; i--) {
+        const rr = Math.max(1, Math.round((half * i) / layers));
+        const a = (1 - (i - 1) / (layers + 0.25)) * 0.52;
+        sctx.fillStyle = `rgba(${rgb},${a.toFixed(3)})`;
+        const rr2 = rr * rr;
+        for (let dy = -rr; dy <= rr; dy += 2) {
+          const dx = Math.floor(Math.sqrt(rr2 - dy * dy));
+          if (dx > 0) sctx.fillRect(half - dx, half + dy, dx * 2, 2);
         }
       }
+      glowSpriteCache.set(rgb, spr);
     }
+    const prevAlpha = ctx.globalAlpha;
+    ctx.globalAlpha = prevAlpha * alpha;
+    ctx.drawImage(spr, ix - ir, iy - ir, ir * 2, ir * 2);
+    ctx.globalAlpha = prevAlpha;
   }
 
   // =========================================================================
