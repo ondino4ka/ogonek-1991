@@ -414,6 +414,40 @@
     flex-wrap: wrap;
   }
 
+  /* Cosmetics Kiosk Overlay */
+  .shop-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 8px 0 12px;
+    text-align: left;
+  }
+  .shop-sec {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    color: #9ad6ff;
+    margin: 10px 0 4px;
+    text-align: left;
+  }
+  .shop-item {
+    cursor: pointer;
+    background: rgba(16, 28, 52, 0.88);
+    border: 2px solid #486487;
+    padding: 8px 10px;
+    color: var(--text);
+    font-family: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    text-align: left;
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .shop-item:hover { border-color: var(--gold); background: rgba(30, 44, 72, 0.95); }
+  .shop-item.active { border-color: #4ee3cf; background: rgba(30, 80, 78, 0.45); }
+  .shop-item-name { font-size: 11.5px; font-weight: 700; color: var(--gold); }
+  .shop-item-meta { font-size: 10.5px; color: #b7cae3; }
+  .shop-item-meta.eq { color: #4ee3cf; font-weight: 700; }
+
   /* Upgrade choices postcard */
   .upgrade-grid {
     display: grid;
@@ -570,6 +604,7 @@
       <div class="hud-box" id="snakeBox" style="display:none;border-color:rgba(196,122,255,0.72);color:#e8ccff;">
         ХВОСТ: <span id="snakeLenVal" style="color:#ffd466;">0</span>
       </div>
+      <div class="hud-box" id="buffsBox" style="display:none;border-color:rgba(255,212,102,0.75);color:#ffe8a3;font-size:11.5px;"></div>
     </div>
 
     <div class="hud-group">
@@ -616,7 +651,7 @@
       </div>
       <div class="btn-row">
         <button class="btn" id="startBtn" type="button">ЗАЖЕЧЬ ДВОР</button>
-        <button class="btn m3" id="startSnakeBtn" type="button">〰 ЗМЕЙКА</button>
+        <button class="btn m3" id="openShopBtn" type="button">★ КИОСК</button>
         <button class="btn calm" id="startCalmBtn" type="button">☽ ПРОГУЛКА</button>
       </div>
       <div class="best-pill" id="titleBest" style="display:none;">РЕКОРД: 0</div>
@@ -651,7 +686,7 @@
       <div class="relic-list" id="relicSummary"></div>
       <div class="btn-row">
         <button class="btn" id="restartBtn" type="button">СЫГРАТЬ СНОВА</button>
-        <button class="btn m3" id="endSnakeBtn" type="button">〰 ЗМЕЙКА</button>
+        <button class="btn m3" id="endShopBtn" type="button">★ КИОСК</button>
       </div>
       <div class="hint">Нажмите Пробел или кнопку, чтобы пройти вечер ещё раз</div>
     </div>
@@ -668,6 +703,17 @@
         <button class="btn m3" id="pauseMenuBtn" type="button">В МЕНЮ</button>
       </div>
       <div class="hint">Нажмите P, Esc или кнопку, чтобы вернуться</div>
+    </div>
+  </div>
+
+  <!-- Cosmetics Kiosk Overlay -->
+  <div class="overlay hidden" id="shopOverlay">
+    <div class="card" style="width:min(96vw, 520px);max-height:92dvh;overflow-y:auto;">
+      <div class="stamp">КИОСК · КОСМЕТИКА 1991</div>
+      <div class="subtitle" style="margin-bottom:6px;color:#ffd466;">БАНК ОЧКОВ: <span id="shopCoinsVal">0</span></div>
+      <div class="shop-sec">ШЛЕЙФ ОГОНЬКА</div>
+      <div class="shop-grid" id="shopTrailsGrid"></div>
+      <button class="btn" id="shopCloseBtn" type="button" style="margin-top:8px;padding:8px 24px;font-size:13px;">ГОТОВО</button>
     </div>
   </div>
 
@@ -710,15 +756,13 @@
   const COLOR_KEYS = ['yellow', 'red', 'teal', 'purple'];
 
   const RELIC_META = [
-    { id: 'hammer',     label: 'Серп и Молот' },
-    { id: 'cassette',   label: 'Кассета 1991' },
-    { id: 'cat',        label: 'Рыжий Кот' },
-    { id: 'dove',       label: 'Голубь «МИР»' },
-    { id: 'star',       label: 'Красная Звезда' },
-    { id: 'mandarin',   label: 'Мандарин' },
-    { id: 'sputnik',    label: 'Спутник-1' },
-    { id: 'carnation',  label: 'Гвоздика' },
-    { id: 'matryoshka', label: 'Матрёшка' },
+    { id: 'hammer',   label: 'Серп и Молот' },
+    { id: 'cassette', label: 'Кассета 1991' },
+    { id: 'cat',      label: 'Рыжий Кот' },
+    { id: 'dove',     label: 'Голубь «МИР»' },
+    { id: 'star',     label: 'Красная Звезда' },
+    { id: 'mandarin', label: 'Мандарин' },
+    { id: 'sputnik',  label: 'Спутник-1' },
   ];
 
   // Crisp 4x5 Bayer matrix for authentic pixel-art dithering
@@ -1581,30 +1625,6 @@
       ctx.fillRect(cx - 6, cy + 6, 3, 1);
       ctx.fillStyle = '#ff4d5a';
       ctx.fillRect(cx + 1, cy, 1, 1);
-    } else if (r.type === 'carnation') {
-      // Красная Гвоздика
-      ctx.fillStyle = '#2d8a52';
-      ctx.fillRect(cx, cy + 1, 1, 6);
-      ctx.fillRect(cx - 2, cy + 3, 2, 1);
-      ctx.fillRect(cx + 1, cy + 4, 2, 1);
-      ctx.fillStyle = '#e02f3f';
-      ctx.fillRect(cx - 4, cy - 4, 9, 4);
-      ctx.fillRect(cx - 3, cy - 6, 7, 2);
-      ctx.fillStyle = '#ff7d8a';
-      ctx.fillRect(cx - 3, cy - 4, 2, 2);
-      ctx.fillRect(cx + 1, cy - 5, 2, 2);
-    } else if (r.type === 'matryoshka') {
-      // Матрёшка
-      ctx.fillStyle = '#d92938';
-      ctx.fillRect(cx - 4, cy - 1, 8, 7);
-      ctx.fillRect(cx - 3, cy - 5, 6, 4);
-      ctx.fillStyle = '#ffe0b5';
-      ctx.fillRect(cx - 2, cy - 4, 4, 3);
-      ctx.fillStyle = '#1f120b';
-      ctx.fillRect(cx - 1, cy - 3, 1, 1);
-      ctx.fillRect(cx + 1, cy - 3, 1, 1);
-      ctx.fillStyle = '#ffd466';
-      ctx.fillRect(cx - 2, cy + 1, 4, 3);
     } else {
       // Красная Звезда
       ctx.fillStyle = '#ff3b4d';
@@ -2122,14 +2142,7 @@
         flash: 0,
         catColor: bi % 2 === 0 ? '#e8732e' : '#f29346',
       });
-      // Гвоздика — strictly to the LEFT of the «ЦВЕТЫ» kiosk!
-      if (kioskLabel === 'ЦВЕТЫ') {
-        w.relics.push({
-          id: 7, type: 'carnation',
-          x: kx - 10, y: GROUND_Y - 26,
-          collected: false, phase: bi * 1.1,
-        });
-      } else if (kioskLabel === 'ХЛЕБ' || kioskLabel === 'БУЛОЧНАЯ') {
+      if (kioskLabel === 'ХЛЕБ' || kioskLabel === 'БУЛОЧНАЯ') {
         // Рыжий Кот — strictly near «ХЛЕБ» or «БУЛОЧНАЯ» kiosk!
         w.relics.push({
           id: 2, type: 'cat',
@@ -2190,7 +2203,7 @@
     // Spawn airborne/rooftop Soviet relics:
     // Спутник-1 (6) strictly ABOVE buildings; others cycle cleanly
     if (bi >= 1 && bi % 2 === 1) {
-      const airPool = [0, 6, 1, 3, 4, 8]; // hammer, sputnik, cassette, dove, star, matryoshka
+      const airPool = [0, 6, 1, 3, 4]; // hammer, sputnik, cassette, dove, star
       const rIdx = airPool[w.relicCycleIdx % airPool.length];
       w.relicCycleIdx++;
       const rType = RELIC_META[rIdx].id;
@@ -2301,6 +2314,7 @@
     snakeBest: Number(localStorage.getItem('ogonek1991_snake_best') || 0),
     level: 1,
     upgrades: { magnet: 0, spark: 0, garland: 0, warmth: 0, heart: 0, yard: 0 },
+    buffs: { doubleScore: 0, slowTime: 0, shield: 0, peace: 0, radiance: 0, warmth: 0 },
     pendingChoices: [],
     litCount: 0,
     litPropsCount: 0,
@@ -2400,6 +2414,7 @@
   const comboVal = document.getElementById('comboVal');
   const snakeBox = document.getElementById('snakeBox');
   const snakeLenVal = document.getElementById('snakeLenVal');
+  const buffsBox = document.getElementById('buffsBox');
   const levelVal = document.getElementById('levelVal');
   const scoreVal = document.getElementById('scoreVal');
   const sparksHud = document.getElementById('sparksHud');
@@ -2460,10 +2475,65 @@
     titleBest.textContent = `РЕКОРД: ${state.bestScore}`;
   }
 
-  document.getElementById('startBtn').addEventListener('click', () => startGame(false));
-  document.getElementById('restartBtn').addEventListener('click', () => startGame(false));
-  document.getElementById('startSnakeBtn').addEventListener('click', () => startGame(true));
-  document.getElementById('endSnakeBtn').addEventListener('click', () => startGame(true));
+  const TRAIL_DEFS = [
+    { id: 'embers',   name: 'Искры',             cost: 0 },
+    { id: 'snow',     name: 'Снежинки',          cost: 500000 },
+    { id: 'confetti', name: 'Конфетти',          cost: 1000000 },
+    { id: 'stars',    name: 'Звёздочки',         cost: 1500000 },
+    { id: 'snake',    name: 'Хвост-змейка',      cost: 5000000 },
+  ];
+  function loadShop() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('ogonek1991_shop') || 'null');
+      if (raw && Array.isArray(raw.trails)) return raw;
+    } catch {}
+    return { coins: 0, trails: ['embers'], trail: 'embers' };
+  }
+  const shop = loadShop();
+  function saveShop() {
+    try { localStorage.setItem('ogonek1991_shop', JSON.stringify(shop)); } catch {}
+  }
+
+  document.getElementById('startBtn').addEventListener('click', () => startGame(shop.trail === 'snake'));
+  document.getElementById('restartBtn').addEventListener('click', () => startGame(shop.trail === 'snake'));
+
+  const shopOverlay = document.getElementById('shopOverlay');
+  const shopCoinsVal = document.getElementById('shopCoinsVal');
+  const shopTrailsGrid = document.getElementById('shopTrailsGrid');
+
+  function renderShop() {
+    shopCoinsVal.textContent = shop.coins.toLocaleString('ru-RU');
+    shopTrailsGrid.innerHTML = '';
+    TRAIL_DEFS.forEach(item => {
+      const owned = shop.trails.includes(item.id);
+      const active = shop.trail === item.id;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'shop-item' + (active ? ' active' : '');
+      btn.innerHTML = `<span class="shop-item-name">${item.name}</span><span class="shop-item-meta ${active ? 'eq' : ''}">${active ? 'ВЫБРАНО' : (owned ? 'НАДЕТЬ' : item.cost.toLocaleString('ru-RU') + ' очк.')}</span>`;
+      btn.addEventListener('click', () => {
+        sound.unlock();
+        if (owned) { shop.trail = item.id; sound.playCharge('purple'); }
+        else if (shop.coins >= item.cost) { shop.coins -= item.cost; shop.trails.push(item.id); shop.trail = item.id; sound.playRelic(); }
+        else { sound.playHurt(); }
+        saveShop(); renderShop();
+      });
+      shopTrailsGrid.appendChild(btn);
+    });
+  }
+  function openShop() {
+    sound.unlock();
+    titleOverlay.classList.add('hidden');
+    endOverlay.classList.add('hidden');
+    renderShop();
+    shopOverlay.classList.remove('hidden');
+  }
+  document.getElementById('openShopBtn').addEventListener('click', openShop);
+  document.getElementById('endShopBtn').addEventListener('click', openShop);
+  document.getElementById('shopCloseBtn').addEventListener('click', () => {
+    shopOverlay.classList.add('hidden');
+    titleOverlay.classList.remove('hidden');
+  });
   muteBtn.addEventListener('click', () => {
     sound.unlock();
     const m = sound.toggleMute();
@@ -2508,6 +2578,7 @@
     state.snakeColors = ['yellow', 'yellow', 'yellow', 'yellow', 'yellow'];
     state.level = 1;
     state.upgrades = { magnet: 0, spark: 0, garland: 0, warmth: 0, heart: 0, yard: 0 };
+    state.buffs = { doubleScore: 0, slowTime: 0, shield: 0, peace: 0, radiance: 0, warmth: 0 };
     state.pendingChoices = [];
     state.litCount = 0;
     state.litPropsCount = 0;
@@ -2608,6 +2679,10 @@
     hud.classList.add('hidden');
     upgradeOverlay.classList.add('hidden');
 
+    // Add run score into persistent cosmetic bank!
+    shop.coins += state.score;
+    saveShop();
+
     let isNewRecord = false;
     if (state.score > state.bestScore) {
       state.bestScore = state.score;
@@ -2676,6 +2751,21 @@
       snakeLenVal.textContent = state.snakeLen;
     } else {
       snakeBox.style.display = 'none';
+    }
+    // Live active relic buffs strip in top HUD
+    const bf = state.buffs;
+    const activeLabels = [];
+    if (bf.doubleScore > 0) activeLabels.push(`×2 ${Math.ceil(bf.doubleScore)}с`);
+    if (bf.slowTime > 0)    activeLabels.push(`СЛОУ ${Math.ceil(bf.slowTime)}с`);
+    if (bf.shield > 0)      activeLabels.push(`ЩИТ ${Math.ceil(bf.shield)}с`);
+    if (bf.peace > 0)       activeLabels.push(`МИР ${Math.ceil(bf.peace)}с`);
+    if (bf.radiance > 0)    activeLabels.push(`СИЯНИЕ ${Math.ceil(bf.radiance)}с`);
+    if (bf.warmth > 0)      activeLabels.push(`ТЕПЛО ${Math.ceil(bf.warmth)}с`);
+    if (activeLabels.length > 0) {
+      buffsBox.style.display = 'flex';
+      buffsBox.textContent = activeLabels.join(' · ');
+    } else {
+      buffsBox.style.display = 'none';
     }
   }
 
@@ -2821,10 +2911,16 @@
 
     if (state.mode !== 'playing') return;
 
-    // Auto-scroll speed scales sharply with district (slowed while chilled by a snowball!)
+    // Tick down temporary relic buffs
+    const bf = state.buffs;
+    for (const k of ['doubleScore', 'slowTime', 'shield', 'peace', 'radiance', 'warmth']) {
+      if (bf[k] > 0) bf[k] = Math.max(0, bf[k] - dt);
+    }
+
+    // Auto-scroll speed scales sharply with district (slowed by snowball OR Cassette 1991!)
     const f = state.flame;
     if (f.slowTimer > 0) f.slowTimer = Math.max(0, f.slowTimer - dt);
-    const slowMult = f.slowTimer > 0 ? 0.58 : 1;
+    const slowMult = (f.slowTimer > 0 ? 0.58 : 1) * (bf.slowTime > 0 ? 0.68 : 1);
     const scrollSpeed = Math.min(138, 78 + (state.district - 1) * 7.5) * slowMult;
     state.camX += scrollSpeed * dt;
 
@@ -2866,23 +2962,45 @@
       }
     }
 
-    if (Math.random() < 0.45) {
+    const trailRate = (shop.trail === 'snow' || shop.trail === 'confetti' || shop.trail === 'stars') ? 0.78 : 0.45;
+    if (Math.random() < trailRate) {
+      let pCol = Math.random() > 0.35 ? COLORS[f.color].hex : '#fff3b8';
+      let pSz = 1;
+      let isStar = false;
+      if (shop.trail === 'snow') {
+        pCol = Math.random() > 0.35 ? '#e8f7ff' : '#9ad6ff';
+        pSz = Math.random() > 0.4 ? 2 : 1;
+      } else if (shop.trail === 'confetti') {
+        const cf = ['#ff4d5a', '#ffd466', '#4ee3cf', '#c47aff', '#fff5cc'];
+        pCol = cf[Math.floor(Math.random() * cf.length)];
+        pSz = 2;
+      } else if (shop.trail === 'stars') {
+        pCol = Math.random() > 0.35 ? '#ffd466' : '#ffffff';
+        pSz = 2;
+        isStar = true;
+      }
       state.particles.push({
         x: flameWX - 2,
-        y: flameWY + (Math.random() - 0.5) * 4,
+        y: flameWY + (Math.random() - 0.5) * 6,
         vx: -28 - Math.random() * 24,
         vy: -8 + (Math.random() - 0.5) * 20,
         life: 0,
-        maxLife: 0.35 + Math.random() * 0.25,
-        color: Math.random() > 0.35 ? COLORS[f.color].hex : '#fff3b8',
-        size: 1,
+        maxLife: 0.45 + Math.random() * 0.3,
+        color: pCol,
+        size: pSz,
+        star: isStar,
       });
     }
 
-    // Stronger escalating winter cold drain (slowed by «Добрый свет» upgrade)
-    const baseDrain = 7.5 + (state.district - 1) * 1.8;
-    const drainMult = Math.max(0.45, 1 - state.upgrades.warmth * 0.16);
-    state.energy = Math.max(0, state.energy - dt * baseDrain * drainMult);
+    // Stronger escalating winter cold drain (paused & regenerated by Mandarin «Новогоднее тепло»!)
+    if (bf.warmth > 0) {
+      state.energy = Math.min(100, state.energy + dt * 26);
+    } else {
+      const baseDrain = 7.5 + (state.district - 1) * 1.8;
+      const drainMult = Math.max(0.45, 1 - state.upgrades.warmth * 0.16);
+      const shieldDrainMult = bf.shield > 0 ? 0.25 : 1;
+      state.energy = Math.max(0, state.energy - dt * baseDrain * drainMult * shieldDrainMult);
+    }
 
     // If warmth hits 0 from cold, lose 1 spark!
     if (state.energy <= 0 && f.invuln <= 0) {
@@ -2902,19 +3020,21 @@
       state.energy = 52;
     }
 
-    // Update & collide with varied winter hazards (gust / crow / icicle / snowball)
+    // Update & collide with varied winter hazards (suppressed by Dove «Тихий вечер» or Cat «Уютный двор»!)
+    const hazSlow = bf.slowTime > 0 ? 0.68 : 1;
     for (const g of world.gusts) {
       if (g.kind === 'crow') {
-        g.x -= (36 + (state.district - 1) * 5) * dt;
-        g.y = g.baseY + Math.sin(state.time * 4.6 + g.phase) * 12;
+        g.x -= (36 + (state.district - 1) * 5) * hazSlow * dt;
+        g.y = g.baseY + Math.sin(state.time * 4.6 * hazSlow + g.phase) * 12;
       } else if (g.kind === 'snowball') {
-        g.x -= (48 + (state.district - 1) * 6) * dt;
-        g.y = g.baseY + Math.abs(Math.sin(state.time * 2.5 + g.phase)) * -24;
+        g.x -= (48 + (state.district - 1) * 6) * hazSlow * dt;
+        g.y = g.baseY + Math.abs(Math.sin(state.time * 2.5 * hazSlow + g.phase)) * -24;
       } else {
-        g.y = g.baseY + Math.sin(state.time * g.spd + g.phase) * g.amp;
+        g.y = g.baseY + Math.sin(state.time * g.spd * hazSlow + g.phase) * g.amp;
       }
 
       if (g.hitCool > 0) g.hitCool -= dt;
+      if (bf.peace > 0 || bf.shield > 0) continue;
       const d = Math.hypot(flameWX - g.x, flameWY - g.y);
       if (d < g.r + 6 && f.invuln <= 0 && g.hitCool <= 0) {
         g.hitCool = 0.85;
@@ -2944,11 +3064,11 @@
       }
     }
 
-    // Collisions with Windows (reach grows with «Магнит тепла»)
-    const reachPad = 6 + state.upgrades.magnet * 3;
+    // Collisions with Windows (reach grows with «Магнит тепла» AND Star «Сияние»!)
+    const reachPad = 6 + state.upgrades.magnet * 3 + (bf.radiance > 0 ? 34 : 0);
     const lightCost = Math.max(6, 18 - state.upgrades.spark * 3);
     const chargeGain = 36 + state.upgrades.warmth * 12;
-    const garlandMult = 1 + state.upgrades.garland * 0.25;
+    const garlandMult = (1 + state.upgrades.garland * 0.25) * (bf.doubleScore > 0 ? 2 : 1);
     const heartMult = 1 + state.upgrades.heart * 0.5;
     const yardMult = 1 + state.upgrades.yard * 0.5;
 
@@ -3125,7 +3245,15 @@
         state.energy = Math.min(100, state.energy + 30);
         sound.playRelic();
         spawnBurst(r.x, r.y, '#ffd466', 20, 62);
-        spawnPopup(r.x, r.y - 10, RELIC_META[safeIdx].label, '#ffe696', 1);
+        // Apply temporary atmospheric buff for the first 6 relics!
+        let buffNote = '';
+        if (r.type === 'hammer')        { bf.doubleScore = 8; buffNote = ' · ×2 ОЧКИ 8с'; }
+        else if (r.type === 'cassette') { bf.slowTime = 7;    buffNote = ' · СЛОУ 7с'; }
+        else if (r.type === 'cat')      { bf.shield = 8;      buffNote = ' · ЩИТ 8с'; }
+        else if (r.type === 'dove')     { bf.peace = 9;       buffNote = ' · МИР 9с'; }
+        else if (r.type === 'star')     { bf.radiance = 7;    buffNote = ' · СИЯНИЕ 7с'; }
+        else if (r.type === 'mandarin') { bf.warmth = 8;      buffNote = ' · ТЕПЛО 8с'; }
+        spawnPopup(r.x, r.y - 10, RELIC_META[safeIdx].label + buffNote, '#ffe696', 1);
       }
     }
 
@@ -4440,8 +4568,8 @@
       drawRelic(r, rx, r.y, state.time);
     }
 
-    // 12b. Varied winter courtyard hazards (gust / crow / icicle / snowball)
-    for (const g of world.gusts) {
+    // 12b. Varied winter courtyard hazards (hidden softly during Dove «Тихий вечер»!)
+    if (state.buffs.peace <= 0) for (const g of world.gusts) {
       const gx = Math.round(g.x - state.camX);
       const gy = Math.round(g.y);
       if (gx < -24 || gx > W + 24 || g.hitCool > 50) continue;
@@ -4514,13 +4642,23 @@
       const flicker = Math.sin(state.time * 18) * 1.2;
 
       // Dynamic light illuminating surrounding facades, snow, and windows
-      // Dims and flickers gently as sparks (lives) decrease!
+      // Dims and flickers gently as sparks (lives) decrease! Boosted by Star «СИЯНИЕ» / Cat «ЩИТ»!
       const lifeFactor = state.sparks >= 3 ? 1 : (state.sparks === 2 ? 0.68 : 0.42);
       const lowFlicker = state.sparks === 1 ? (0.82 + 0.18 * Math.sin(state.time * 16)) : 1;
-      const auraR = Math.round(Math.min(68, 44 + (state.level - 1) * 4) * lifeFactor * lowFlicker);
-      const auraA = Math.min(0.40, 0.28 + (state.level - 1) * 0.02) * lifeFactor * lowFlicker;
-      drawPixelGlow(fx, fy, auraR, f.slowTimer > 0 ? '140,225,255' : fc.glow, auraA);
+      const radBoost = state.buffs.radiance > 0 ? 1.55 : 1;
+      const auraR = Math.round(Math.min(88, 44 + (state.level - 1) * 4) * lifeFactor * lowFlicker * radBoost);
+      const auraA = Math.min(0.46, 0.28 + (state.level - 1) * 0.02) * lifeFactor * lowFlicker;
+      const glowRgb = state.buffs.shield > 0 ? '255,155,70' : (f.slowTimer > 0 ? '140,225,255' : fc.glow);
+      drawPixelGlow(fx, fy, auraR, glowRgb, auraA);
       drawPixelGlow(fx, fy, Math.round((20 + Math.min(10, (state.level - 1) * 2)) * lifeFactor), '255,244,200', 0.24 * lifeFactor * lowFlicker);
+      // Warm orange cozy shield ring while Cat buff is active
+      if (state.buffs.shield > 0) {
+        ctx.fillStyle = 'rgba(255,180,90,0.72)';
+        for (let i = 0; i < 12; i++) {
+          const ang = state.time * 4 + (Math.PI * 2 * i) / 12;
+          ctx.fillRect(Math.round(fx + Math.cos(ang) * 14), Math.round(fy + Math.sin(ang) * 14), 2, 2);
+        }
+      }
 
       // Snake Mode: draw the persistent multi-colored garland tail (every collected color stays!)
       if (state.snakeMode && state.snakeSegs.length > 0) {
@@ -4560,7 +4698,7 @@
       }
       ctx.globalAlpha = 1;
 
-      // Stretch/tilt with vertical velocity — organic teardrop pixel flame
+      // Stretch/tilt with vertical velocity — classic organic teardrop pixel flame
       const stretch = Math.min(4, Math.round(Math.abs(f.vy) * 0.04));
       const tilt = Math.max(-2, Math.min(2, Math.round(-f.vy * 0.025)));
       const blink = f.invuln > 0 && Math.floor(state.time * 14) % 2 === 0;
@@ -4583,12 +4721,19 @@
       }
     }
 
-    // 14. Spark particles
+    // 14. Spark particles (with crisp pixel-cross stars for the «Звёздочки» trail!)
     for (const p of state.particles) {
       const a = 1 - p.life / p.maxLife;
       ctx.globalAlpha = Math.max(0, a);
       ctx.fillStyle = p.color;
-      ctx.fillRect(Math.round(p.x - state.camX), Math.round(p.y), p.size, p.size);
+      const px = Math.round(p.x - state.camX);
+      const py = Math.round(p.y);
+      if (p.star) {
+        ctx.fillRect(px - 1, py, 3, 1);
+        ctx.fillRect(px, py - 1, 1, 3);
+      } else {
+        ctx.fillRect(px, py, p.size, p.size);
+      }
     }
     ctx.globalAlpha = 1;
 
