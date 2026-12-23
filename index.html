@@ -1,0 +1,4600 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ОГОНЁК 1991: ПАМЯТЬ ДВОРА</title>
+<style>
+  :root {
+    --bg: #070d18;
+    --panel: rgba(12, 20, 38, 0.92);
+    --border: #486487;
+    --border-light: #7ea3c8;
+    --gold: #ffd466;
+    --red: #ff4d5a;
+    --teal: #4ee3cf;
+    --purple: #c47aff;
+    --text: #eef4ff;
+    --muted: #98b0cf;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    font-family: 'Courier New', 'Lucida Console', monospace;
+    color: var(--text);
+  }
+
+  #wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+      radial-gradient(ellipse at 50% 85%, rgba(255, 110, 80, 0.08), transparent 55%),
+      linear-gradient(180deg, #060b14 0%, #0b1426 60%, #09101f 100%);
+  }
+
+  canvas#game {
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    box-shadow: 0 0 0 2px #1c2c47, 0 18px 60px rgba(0, 0, 0, 0.78);
+    touch-action: none;
+    cursor: crosshair;
+  }
+
+  /* In-game HUD */
+  #hud {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(96vw, 1120px);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    pointer-events: none;
+    z-index: 5;
+    padding: 0 4px;
+    transition: opacity 0.3s ease;
+  }
+
+  #hud.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .hud-box {
+    background: rgba(9, 16, 30, 0.80);
+    border: 2px solid rgba(110, 148, 190, 0.52);
+    box-shadow: inset 0 0 0 1px rgba(10, 18, 34, 0.8), 0 3px 0 rgba(4, 8, 16, 0.65);
+    padding: 5px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+  }
+
+  .sparks {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .spark-dot {
+    width: 11px;
+    height: 11px;
+    display: inline-block;
+    background: #ffd466;
+    box-shadow: 0 0 0 1px #ff8030, 0 0 6px rgba(255, 212, 102, 0.75);
+    clip-path: polygon(50% 0%, 82% 35%, 100% 62%, 74% 100%, 26% 100%, 0% 62%, 18% 35%);
+    transition: transform 0.2s, opacity 0.2s, filter 0.2s;
+  }
+
+  .spark-dot.lost {
+    opacity: 0.2;
+    filter: grayscale(1);
+    box-shadow: none;
+    transform: scale(0.8);
+  }
+
+  .energy-wrap {
+    width: 96px;
+    height: 10px;
+    background: #0d1626;
+    border: 2px solid #486487;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .energy-fill {
+    height: 100%;
+    width: 100%;
+    background: #ffd466;
+    transition: width 0.08s linear, background-color 0.2s ease;
+  }
+
+  .color-chip {
+    width: 10px;
+    height: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    display: inline-block;
+    box-shadow: 0 0 6px currentColor;
+  }
+
+  .relic-pip {
+    width: 11px;
+    height: 11px;
+    border: 1px solid rgba(152, 176, 207, 0.45);
+    background: rgba(20, 32, 54, 0.7);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    line-height: 1;
+    color: transparent;
+  }
+
+  .relic-pip.got {
+    border-color: #ffd466;
+    background: rgba(255, 196, 80, 0.24);
+    color: #ffe28a;
+    box-shadow: 0 0 5px rgba(255, 212, 102, 0.45);
+  }
+
+  .combo-pill {
+    color: #ffd466;
+    border-color: rgba(255, 212, 102, 0.68);
+  }
+
+  #muteBtn {
+    pointer-events: auto;
+    cursor: pointer;
+    background: rgba(9, 16, 30, 0.80);
+    border: 2px solid rgba(110, 148, 190, 0.55);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 5px 9px;
+    box-shadow: 0 3px 0 rgba(4, 8, 16, 0.65);
+  }
+
+  #muteBtn:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* Progress strip at bottom */
+  #progressWrap {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(82vw, 480px);
+    height: 6px;
+    background: rgba(9, 16, 30, 0.72);
+    border: 1px solid rgba(110, 148, 190, 0.45);
+    pointer-events: none;
+    z-index: 5;
+    transition: opacity 0.3s;
+  }
+
+  #progressWrap.hidden {
+    opacity: 0;
+  }
+
+  #progressBar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ff8b3d, #ffd466, #ff4d5a);
+    position: relative;
+  }
+
+  #progressStar {
+    position: absolute;
+    right: -7px;
+    top: -6px;
+    color: #ff4d5a;
+    font-size: 13px;
+    line-height: 1;
+    text-shadow: 0 0 6px #ff4d5a;
+  }
+
+  /* Overlays (Title & Postcard) */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 10;
+    background: radial-gradient(circle at 50% 45%, rgba(12, 20, 40, 0.32), rgba(5, 10, 20, 0.72));
+    backdrop-filter: blur(1px);
+  }
+
+  .overlay.hidden {
+    display: none;
+  }
+
+  .card {
+    width: min(94vw, 540px);
+    background: var(--panel);
+    border: 3px solid var(--border);
+    box-shadow:
+      0 0 0 2px #09101d,
+      inset 0 0 0 2px rgba(255, 212, 102, 0.14),
+      0 20px 56px rgba(0, 0, 0, 0.75);
+    padding: 24px 26px 22px;
+    text-align: center;
+    position: relative;
+  }
+
+  .card::before {
+    content: "";
+    position: absolute;
+    top: 6px; left: 6px; right: 6px; bottom: 6px;
+    border: 1px dashed rgba(152, 176, 207, 0.28);
+    pointer-events: none;
+  }
+
+  .stamp {
+    display: inline-block;
+    border: 2px solid var(--red);
+    color: #ff8c95;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    padding: 3px 10px;
+    margin-bottom: 12px;
+    background: rgba(255, 77, 90, 0.12);
+  }
+
+  h1.title {
+    font-size: clamp(22px, 4.4vw, 34px);
+    line-height: 1.15;
+    color: var(--gold);
+    letter-spacing: 2px;
+    text-shadow: 0 3px 0 #703212, 0 0 18px rgba(255, 192, 82, 0.35);
+    margin-bottom: 4px;
+  }
+
+  .subtitle {
+    font-size: clamp(13px, 2.2vw, 16px);
+    color: #c2d6f0;
+    letter-spacing: 3px;
+    margin-bottom: 14px;
+  }
+
+  .desc {
+    font-size: 13px;
+    line-height: 1.55;
+    color: #b7cae3;
+    margin: 0 auto 16px;
+    max-width: 440px;
+  }
+
+  .legend {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 12px auto 18px;
+    max-width: 440px;
+    text-align: left;
+  }
+
+  .legend-item {
+    background: rgba(18, 30, 54, 0.72);
+    border: 1px solid rgba(110, 148, 190, 0.35);
+    padding: 6px 9px;
+    font-size: 11.5px;
+    line-height: 1.35;
+    color: #d7e6f8;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    flex-shrink: 0;
+    border: 1px solid rgba(255,255,255,0.4);
+  }
+
+  .btn {
+    display: inline-block;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1.8px;
+    padding: 11px 28px;
+    color: #16100a;
+    background: #ffd466;
+    border: 3px solid #fff0b3;
+    box-shadow: 0 4px 0 #9e5418, 0 0 24px rgba(255, 196, 80, 0.35);
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+    position: relative;
+    z-index: 2;
+  }
+
+  .btn:hover {
+    background: #ffe08a;
+    transform: translateY(-1px);
+  }
+
+  .btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 #9e5418;
+  }
+
+  .btn.m3 {
+    background: #c47aff;
+    border-color: #f0dbff;
+    box-shadow: 0 4px 0 #5b288f, 0 0 24px rgba(196, 122, 255, 0.35);
+    color: #160c24;
+  }
+  .btn.m3:hover {
+    background: #d59eff;
+  }
+  .btn.calm {
+    background: #3d5a80;
+    border-color: #9ec0e6;
+    box-shadow: 0 4px 0 #1b2c45, 0 0 18px rgba(110, 158, 210, 0.28);
+    color: #eef4ff;
+  }
+  .btn.calm:hover {
+    background: #4d709e;
+  }
+  #calmBar {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    display: flex;
+    gap: 8px;
+    z-index: 8;
+  }
+  #calmBar.hidden {
+    display: none;
+  }
+  .calm-btn {
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    background: rgba(9, 16, 30, 0.70);
+    border: 2px solid rgba(110, 148, 190, 0.50);
+    color: #dce9fa;
+    letter-spacing: 0.6px;
+  }
+  .calm-btn:hover {
+    border-color: #ffd466;
+    color: #ffd466;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  /* Upgrade choices postcard */
+  .upgrade-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 14px 0 8px;
+  }
+  .upg-card {
+    cursor: pointer;
+    background: rgba(16, 28, 52, 0.88);
+    border: 2px solid #486487;
+    padding: 12px 10px;
+    text-align: center;
+    color: var(--text);
+    font-family: inherit;
+    transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .upg-card:hover {
+    border-color: var(--gold);
+    background: rgba(34, 48, 76, 0.95);
+    transform: translateY(-2px);
+  }
+  .upg-key {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+  .upg-icon {
+    font-size: 20px;
+    line-height: 1;
+  }
+  .upg-name {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 0.6px;
+  }
+  .upg-desc {
+    font-size: 10.5px;
+    line-height: 1.35;
+    color: #c2d6f0;
+  }
+  .upg-lv {
+    font-size: 10px;
+    color: #4ee3cf;
+    margin-top: auto;
+  }
+  .best-pill {
+    display: inline-block;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: #ffd466;
+    letter-spacing: 1px;
+  }
+  @media (max-width: 640px) {
+    .upgrade-grid { grid-template-columns: 1fr; }
+  }
+
+  .hint {
+    margin-top: 12px;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.4px;
+  }
+
+  /* Postcard stats */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    margin: 14px 0 16px;
+  }
+
+  .stat-cell {
+    background: rgba(16, 28, 52, 0.8);
+    border: 2px solid rgba(110, 148, 190, 0.38);
+    padding: 9px 10px;
+  }
+
+  .stat-label {
+    font-size: 10.5px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+
+  .stat-val {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--gold);
+  }
+
+  .relic-list {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 8px 0 18px;
+  }
+
+  .relic-badge {
+    font-size: 11px;
+    padding: 4px 8px;
+    border: 1px solid rgba(152, 176, 207, 0.35);
+    color: #7c93b0;
+    background: rgba(12, 20, 38, 0.65);
+  }
+
+  .relic-badge.collected {
+    border-color: var(--gold);
+    color: #ffe8a3;
+    background: rgba(255, 196, 80, 0.16);
+    box-shadow: 0 0 8px rgba(255, 212, 102, 0.25);
+  }
+
+  @media (max-width: 640px) {
+    .hud-box { font-size: 11px; padding: 4px 7px; gap: 5px; }
+    .energy-wrap { width: 64px; height: 9px; }
+    .legend { grid-template-columns: 1fr; }
+    .card { padding: 18px 16px 16px; }
+    .stats-grid { gap: 7px; }
+    .stat-val { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="480" height="270"></canvas>
+
+  <!-- In-game HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-group">
+      <div class="hud-box" title="Искры жизни">
+        <div class="sparks" id="sparksHud">
+          <span class="spark-dot"></span>
+          <span class="spark-dot"></span>
+          <span class="spark-dot"></span>
+        </div>
+      </div>
+      <div class="hud-box" title="Заряд тепла и цвет огонька">
+        <span class="color-chip" id="colorChip"></span>
+        <div class="energy-wrap">
+          <div class="energy-fill" id="energyFill"></div>
+        </div>
+      </div>
+      <div class="hud-box combo-pill" id="comboBox" style="display:none;">
+        ГИРЛЯНДА ×<span id="comboVal">1</span>
+      </div>
+      <div class="hud-box" id="snakeBox" style="display:none;border-color:rgba(196,122,255,0.72);color:#e8ccff;">
+        ХВОСТ: <span id="snakeLenVal" style="color:#ffd466;">0</span>
+      </div>
+    </div>
+
+    <div class="hud-group">
+      <div class="hud-box" title="Реликвии 1991">
+        <span style="color:#ffd466;">★</span>
+        <span id="relicCountVal">0</span>
+      </div>
+      <div class="hud-box" title="Уровень огонька" style="color:#4ee3cf;">
+        УР.<span id="levelVal">1</span>
+      </div>
+      <div class="hud-box" title="Квартал" style="color:#9ad6ff;">
+        КВ.<span id="districtVal">1</span>
+      </div>
+      <div class="hud-box" style="color:#ffd466;">
+        <span id="scoreVal">0</span>
+      </div>
+      <button id="pauseBtn" type="button" title="Пауза (P / Esc)" style="pointer-events:auto;cursor:pointer;background:rgba(9,16,30,0.80);border:2px solid rgba(110,148,190,0.55);color:var(--text);font-family:inherit;font-size:13px;font-weight:700;padding:5px 9px;box-shadow:0 3px 0 rgba(4,8,16,0.65);">⏸</button>
+      <button id="muteBtn" type="button" title="Звук">♪</button>
+    </div>
+  </div>
+
+  <!-- Minimal controls for Contemplative Ambient Mode -->
+  <div id="calmBar" class="hidden">
+    <button class="calm-btn" id="calmNextTrackBtn" type="button" title="Следующая мелодия">♪ ДАЛЕЕ</button>
+    <button class="calm-btn" id="calmExitBtn" type="button">✕ В МЕНЮ</button>
+  </div>
+
+  <!-- Title Overlay -->
+  <div class="overlay" id="titleOverlay">
+    <div class="card">
+      <div class="stamp">СССР · ЗИМА 1991</div>
+      <h1 class="title">ОГОНЁК 1991</h1>
+      <div class="subtitle">ПАМЯТЬ ДВОРА</div>
+      <p class="desc">
+        Бесконечный тихий зимний вечер в спальном дворе. Переносите тепло и цвет из светлых окон
+        в тёмные, зажигайте ёлочки и ларьки, плетите светящуюся гирлянду между домами и
+        собирайте советские реликвии от квартала к кварталу.
+      </p>
+      <div class="legend">
+        <div class="legend-item"><span class="dot" style="background:#ffd466;"></span>Светлое окно — заряд и цвет</div>
+        <div class="legend-item"><span class="dot" style="background:#1c2c44;border-color:#ff4d5a;"></span>Пульс цвета — «В самое сердце!»</div>
+        <div class="legend-item"><span class="dot" style="background:#8ce8ff;"></span>Остерегайтесь ледяных вихрей!</div>
+        <div class="legend-item"><span class="dot" style="background:#4ee3cf;"></span>Зажигайте ёлки, ларьки и качайтесь</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="startBtn" type="button">ЗАЖЕЧЬ ДВОР</button>
+        <button class="btn m3" id="startSnakeBtn" type="button">〰 ЗМЕЙКА</button>
+        <button class="btn calm" id="startCalmBtn" type="button">☽ ПРОГУЛКА</button>
+      </div>
+      <div class="best-pill" id="titleBest" style="display:none;">РЕКОРД: 0</div>
+      <div class="hint">Управление: Мышь / Палец / Стрелки ↑↓ (или W/S) · Пробел — начать</div>
+    </div>
+  </div>
+
+  <!-- End Postcard Overlay -->
+  <div class="overlay hidden" id="endOverlay">
+    <div class="card">
+      <div class="stamp" id="endStamp">ОТКРЫТКА · 1991</div>
+      <h1 class="title" id="endTitle">ДВОР ЗАЖЖЁН</h1>
+      <div class="subtitle" id="endSubtitle">СПАСИБО ЗА ТЕПЛО</div>
+      <div class="stats-grid">
+        <div class="stat-cell">
+          <div class="stat-label">Очки</div>
+          <div class="stat-val" id="statScore">0</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">Зажжено окон</div>
+          <div class="stat-val" id="statLit">0</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">Макс. гирлянда</div>
+          <div class="stat-val" id="statGarland">0</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">Квартал / Ёлки+Ларьки</div>
+          <div class="stat-val" id="statExtra">1 · 0</div>
+        </div>
+      </div>
+      <div class="relic-list" id="relicSummary"></div>
+      <div class="btn-row">
+        <button class="btn" id="restartBtn" type="button">СЫГРАТЬ СНОВА</button>
+        <button class="btn m3" id="endSnakeBtn" type="button">〰 ЗМЕЙКА</button>
+      </div>
+      <div class="hint">Нажмите Пробел или кнопку, чтобы пройти вечер ещё раз</div>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div class="overlay hidden" id="pauseOverlay">
+    <div class="card" style="width:min(90vw, 380px);">
+      <div class="stamp">ЗИМА 1991</div>
+      <h1 class="title" style="font-size:26px;">ПАУЗА</h1>
+      <div class="subtitle" style="margin-bottom:16px;">ТИХИЙ ВЕЧЕР ПОДОЖДЁТ</div>
+      <div class="btn-row">
+        <button class="btn" id="resumeBtn" type="button">ПРОДОЛЖИТЬ</button>
+        <button class="btn m3" id="pauseMenuBtn" type="button">В МЕНЮ</button>
+      </div>
+      <div class="hint">Нажмите P, Esc или кнопку, чтобы вернуться</div>
+    </div>
+  </div>
+
+  <!-- District Upgrade Overlay -->
+  <div class="overlay hidden" id="upgradeOverlay">
+    <div class="card" style="width:min(96vw, 600px);">
+      <div class="stamp" id="upgStamp">КВАРТАЛ 2 · ПРОКАЧКА</div>
+      <h1 class="title" style="font-size:clamp(20px,3.6vw,28px);">ОГОНЁК ОКРЕП</h1>
+      <div class="subtitle" style="margin-bottom:8px;">ВЫБЕРИТЕ ОДНО УЛУЧШЕНИЕ</div>
+      <div class="upgrade-grid" id="upgradeGrid"></div>
+      <div class="hint">Кликните карточку или нажмите клавишу 1 / 2 / 3</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. CONSTANTS & PALETTE
+  // =========================================================================
+  const W = 480;
+  const H = 270;
+  const GROUND_Y = 228;
+  const ROAD_TOP = 236;
+  const ROAD_BOT = 258;
+
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  ctx.imageSmoothingEnabled = false;
+
+  // Mood colors representing apartment feelings
+  const COLORS = {
+    yellow: { hex: '#ffd466', deep: '#d98a2b', soft: '#fff1b8', glow: '255,204,88',  name: 'Тёплый' },
+    red:    { hex: '#ff4d5a', deep: '#b82538', soft: '#ffb3ba', glow: '255,77,90',   name: 'Красный' },
+    teal:   { hex: '#4ee3cf', deep: '#1e9e92', soft: '#b8fff6', glow: '78,227,207',  name: 'Бирюза' },
+    purple: { hex: '#c47aff', deep: '#7a3ec9', soft: '#e8ccff', glow: '196,122,255', name: 'Неон' },
+  };
+  const COLOR_KEYS = ['yellow', 'red', 'teal', 'purple'];
+
+  const RELIC_META = [
+    { id: 'hammer',     label: 'Серп и Молот' },
+    { id: 'cassette',   label: 'Кассета 1991' },
+    { id: 'cat',        label: 'Рыжий Кот' },
+    { id: 'dove',       label: 'Голубь «МИР»' },
+    { id: 'star',       label: 'Красная Звезда' },
+    { id: 'mandarin',   label: 'Мандарин' },
+    { id: 'sputnik',    label: 'Спутник-1' },
+    { id: 'carnation',  label: 'Гвоздика' },
+    { id: 'matryoshka', label: 'Матрёшка' },
+  ];
+
+  // Crisp 4x5 Bayer matrix for authentic pixel-art dithering
+  const BAYER4 = [
+    [ 0,  8,  2, 10],
+    [12,  4, 14,  6],
+    [ 3, 11,  1,  9],
+    [15,  7, 13,  5],
+  ];
+
+  // Built-in crisp 4x5 pixel font (supports Cyrillic, Latin, digits, symbols)
+  const FONT = {
+    'А':[6,9,15,9,9],   'Б':[14,8,14,9,14], 'В':[14,9,14,9,14], 'Г':[15,8,8,8,8],
+    'Д':[6,10,10,15,9], 'Е':[15,8,14,8,15], 'Ж':[10,10,4,10,10],'З':[14,1,6,1,14],
+    'И':[9,9,11,13,9],  'Й':[10,4,11,13,9], 'К':[9,10,12,10,9], 'Л':[6,10,10,10,9],
+    'М':[9,15,15,9,9],  'Н':[9,9,15,9,9],   'О':[6,9,9,9,6],    'П':[15,9,9,9,9],
+    'Р':[14,9,14,8,8],  'С':[7,8,8,8,7],    'Т':[15,4,4,4,4],   'У':[9,9,7,1,14],
+    'Ф':[6,15,15,6,4],  'Х':[9,9,6,9,9],    'Ц':[9,9,9,15,1],   'Ч':[9,9,7,1,1],
+    'Ш':[9,9,9,15,15],  'Щ':[9,9,15,15,1],  'Ы':[9,9,13,11,13], 'Ь':[8,8,14,9,14],
+    'Э':[14,1,7,1,14],  'Ю':[10,13,15,13,10],'Я':[7,9,7,10,9],  'Ё':[10,15,14,8,15],
+    '0':[6,9,9,9,6],    '1':[4,12,4,4,14],  '2':[14,1,6,8,15],  '3':[14,1,6,1,14],
+    '4':[9,9,15,1,1],   '5':[15,8,14,1,14], '6':[7,8,14,9,6],   '7':[15,1,2,4,4],
+    '8':[6,9,6,9,6],    '9':[6,9,7,1,14],
+    '!':[4,4,4,0,4],    '+':[0,4,14,4,0],   '-':[0,0,14,0,0],   '×':[0,9,6,9,0],
+    '.':[0,0,0,0,4],    ':':[0,4,0,4,0],    '/':[1,2,4,8,0],    ' ':[0,0,0,0,0],
+    '«':[0,2,4,2,0],    '»':[0,8,4,8,0],    '★':[4,14,15,10,0],
+  };
+
+  function drawPixelText(text, x, y, color, scale = 1, align = 'left', shadow = null) {
+    const str = String(text).toUpperCase();
+    const charW = 5 * scale;
+    const totalW = str.length * charW - scale;
+    let startX = Math.round(x);
+    if (align === 'center') startX = Math.round(x - totalW / 2);
+    else if (align === 'right') startX = Math.round(x - totalW);
+    const startY = Math.round(y);
+
+    if (shadow) {
+      ctx.fillStyle = shadow;
+      for (let i = 0; i < str.length; i++) {
+        const g = FONT[str[i]];
+        if (!g) continue;
+        const gx = startX + i * charW;
+        for (let row = 0; row < 5; row++) {
+          const bits = g[row];
+          for (let col = 0; col < 4; col++) {
+            if (bits & (8 >> col)) {
+              ctx.fillRect(gx + col * scale + 1, startY + row * scale + 1, scale, scale);
+            }
+          }
+        }
+      }
+    }
+
+    ctx.fillStyle = color;
+    for (let i = 0; i < str.length; i++) {
+      const g = FONT[str[i]];
+      if (!g) continue;
+      const gx = startX + i * charW;
+      for (let row = 0; row < 5; row++) {
+        const bits = g[row];
+        for (let col = 0; col < 4; col++) {
+          if (bits & (8 >> col)) {
+            ctx.fillRect(gx + col * scale, startY + row * scale, scale, scale);
+          }
+        }
+      }
+    }
+  }
+
+  // Deterministic pseudo-random helper
+  function hash2(x, y) {
+    let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0;
+    n = (n ^ (n >>> 13)) | 0;
+    n = Math.imul(n, 1274126177) | 0;
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+  }
+
+  // Dithered horizontal/rect fill helper
+  function fillDitherRect(x, y, w, h, color, density = 0.5) {
+    ctx.fillStyle = color;
+    const x0 = Math.round(x), y0 = Math.round(y);
+    const x1 = x0 + Math.round(w), y1 = y0 + Math.round(h);
+    const thr = Math.round(density * 16);
+    for (let py = y0; py < y1; py++) {
+      const row = BAYER4[((py % 4) + 4) % 4];
+      for (let px = x0; px < x1; px++) {
+        if (row[((px % 4) + 4) % 4] < thr) {
+          ctx.fillRect(px, py, 1, 1);
+        }
+      }
+    }
+  }
+
+  // Soft pixel radial glow (true pixelated circles — organic & strictly integer-grid)
+  function drawPixelGlow(cx, cy, r, rgb, alpha = 0.25) {
+    const ix = Math.round(cx);
+    const iy = Math.round(cy);
+    const ir = Math.round(r);
+    if (ix + ir < 0 || ix - ir > W || iy + ir < 0 || iy - ir > H) return;
+    const layers = 5;
+    for (let i = layers; i >= 1; i--) {
+      const rr = Math.max(1, Math.round((ir * i) / layers));
+      const a = alpha * (1 - (i - 1) / (layers + 0.25)) * 0.52;
+      ctx.fillStyle = `rgba(${rgb},${a.toFixed(3)})`;
+      const rr2 = rr * rr;
+      for (let dy = -rr; dy <= rr; dy += 2) {
+        const dx = Math.floor(Math.sqrt(rr2 - dy * dy));
+        if (dx > 0) {
+          ctx.fillRect(ix - dx, iy + dy, dx * 2, 2);
+        }
+      }
+    }
+  }
+
+  // =========================================================================
+  // 2. AUDIO ENGINE (PROCEDURAL NOSTALGIC WEB AUDIO)
+  // =========================================================================
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+      this.scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00];
+    }
+    unlock() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    }
+    unlock() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      this.startMusic();
+    }
+    startMusic(forceNewTrack = false) {
+      // 4 distinct nostalgic late-Soviet winter melodies
+      const tracks = [
+        {
+          name: 'Вечер во дворе',
+          tempo: 420,
+          melody: [
+            440.00, 0, 523.25, 493.88, 440.00, 0, 392.00, 0,
+            349.23, 0, 440.00, 523.25, 493.88, 0, 329.63, 0,
+            523.25, 0, 659.25, 587.33, 523.25, 0, 493.88, 440.00,
+            392.00, 440.00, 493.88, 0, 329.63, 0, 293.66, 0,
+          ],
+          bass: [
+            110.00, 164.81, 220.00, 164.81, 110.00, 164.81, 220.00, 164.81,
+            87.31,  130.81, 174.61, 130.81, 82.41,  123.47, 164.81, 123.47,
+            130.81, 196.00, 261.63, 196.00, 130.81, 196.00, 261.63, 196.00,
+            82.41,  123.47, 164.81, 196.00, 82.41,  123.47, 164.81, 123.47,
+          ],
+        },
+        {
+          name: 'Снежный трамвай',
+          tempo: 450,
+          melody: [
+            587.33, 0, 523.25, 0, 440.00, 349.23, 392.00, 0,
+            466.16, 0, 587.33, 0, 523.25, 0, 440.00, 0,
+            349.23, 0, 440.00, 523.25, 587.33, 0, 466.16, 440.00,
+            392.00, 0, 440.00, 329.63, 293.66, 0, 0, 0,
+          ],
+          bass: [
+            146.83, 174.61, 220.00, 174.61, 146.83, 174.61, 220.00, 174.61,
+            116.54, 174.61, 233.08, 174.61, 116.54, 174.61, 233.08, 174.61,
+            87.31,  130.81, 174.61, 130.81, 87.31,  130.81, 174.61, 130.81,
+            110.00, 164.81, 220.00, 164.81, 146.83, 220.00, 146.83, 0,
+          ],
+        },
+        {
+          name: 'Старая кассета',
+          tempo: 390,
+          melody: [
+            329.63, 392.00, 493.88, 0, 440.00, 392.00, 329.63, 0,
+            523.25, 493.88, 440.00, 0, 392.00, 0, 493.88, 0,
+            659.25, 0, 587.33, 493.88, 523.25, 0, 440.00, 0,
+            392.00, 440.00, 493.88, 392.00, 329.63, 0, 0, 0,
+          ],
+          bass: [
+            82.41,  123.47, 164.81, 123.47, 82.41,  123.47, 164.81, 123.47,
+            130.81, 164.81, 196.00, 164.81, 130.81, 164.81, 196.00, 164.81,
+            98.00,  146.83, 196.00, 146.83, 98.00,  146.83, 196.00, 146.83,
+            123.47, 146.83, 185.00, 146.83, 82.41,  123.47, 164.81, 123.47,
+          ],
+        },
+        {
+          name: 'Новый год 1991',
+          tempo: 410,
+          melody: [
+            523.25, 0, 659.25, 0, 587.33, 523.25, 493.88, 0,
+            440.00, 0, 523.25, 0, 493.88, 440.00, 392.00, 0,
+            349.23, 0, 440.00, 523.25, 659.25, 0, 587.33, 523.25,
+            493.88, 0, 587.33, 659.25, 523.25, 0, 0, 0,
+          ],
+          bass: [
+            130.81, 164.81, 196.00, 164.81, 130.81, 164.81, 196.00, 164.81,
+            110.00, 130.81, 164.81, 130.81, 110.00, 130.81, 164.81, 130.81,
+            87.31,  130.81, 174.61, 130.81, 87.31,  130.81, 174.61, 130.81,
+            98.00,  146.83, 196.00, 146.83, 130.81, 196.00, 130.81, 0,
+          ],
+        },
+        {
+          name: 'Фонарь у подъезда',
+          tempo: 470,
+          melody: [
+            392.00, 0, 466.16, 440.00, 392.00, 0, 349.23, 0,
+            311.13, 0, 392.00, 466.16, 440.00, 0, 293.66, 0,
+            466.16, 0, 587.33, 523.25, 466.16, 0, 440.00, 392.00,
+            349.23, 392.00, 440.00, 0, 293.66, 0, 0, 0,
+          ],
+          bass: [
+            98.00,  146.83, 196.00, 146.83, 98.00,  146.83, 196.00, 146.83,
+            77.78,  116.54, 155.56, 116.54, 116.54, 174.61, 233.08, 174.61,
+            77.78,  116.54, 155.56, 116.54, 73.42,  110.00, 146.83, 110.00,
+            98.00,  146.83, 196.00, 146.83, 73.42,  110.00, 146.83, 0,
+          ],
+        },
+        {
+          name: 'За окном метель',
+          tempo: 435,
+          melody: [
+            523.25, 493.88, 440.00, 0, 349.23, 440.00, 523.25, 0,
+            587.33, 523.25, 493.88, 0, 392.00, 440.00, 493.88, 0,
+            659.25, 587.33, 523.25, 0, 440.00, 523.25, 493.88, 0,
+            392.00, 329.63, 293.66, 0, 329.63, 0, 0, 0,
+          ],
+          bass: [
+            110.00, 164.81, 220.00, 164.81, 146.83, 174.61, 220.00, 174.61,
+            98.00,  146.83, 196.00, 146.83, 130.81, 164.81, 196.00, 164.81,
+            110.00, 164.81, 220.00, 164.81, 87.31,  130.81, 174.61, 130.81,
+            98.00,  146.83, 196.00, 146.83, 82.41,  123.47, 164.81, 123.47,
+          ],
+        },
+        {
+          name: 'Письмо на стекле',
+          tempo: 460,
+          melody: [
+            349.23, 0, 415.30, 523.25, 466.16, 0, 415.30, 349.23,
+            277.18, 0, 349.23, 415.30, 392.00, 0, 311.13, 0,
+            415.30, 0, 523.25, 622.25, 554.37, 0, 523.25, 415.30,
+            392.00, 0, 415.30, 392.00, 349.23, 0, 0, 0,
+          ],
+          bass: [
+            87.31,  130.81, 174.61, 130.81, 87.31,  130.81, 174.61, 130.81,
+            69.30,  103.83, 138.59, 103.83, 103.83, 155.56, 207.65, 155.56,
+            69.30,  103.83, 138.59, 103.83, 65.41,  98.00,  130.81, 98.00,
+            87.31,  130.81, 174.61, 130.81, 87.31,  130.81, 87.31,  0,
+          ],
+        },
+        {
+          name: 'Тёплая кухня',
+          tempo: 400,
+          melody: [
+            349.23, 440.00, 523.25, 0, 587.33, 523.25, 440.00, 0,
+            466.16, 0, 523.25, 466.16, 440.00, 0, 392.00, 0,
+            440.00, 523.25, 659.25, 0, 587.33, 523.25, 466.16, 0,
+            440.00, 0, 392.00, 349.23, 392.00, 0, 349.23, 0,
+          ],
+          bass: [
+            87.31,  130.81, 174.61, 130.81, 146.83, 174.61, 220.00, 174.61,
+            116.54, 146.83, 174.61, 146.83, 130.81, 164.81, 196.00, 164.81,
+            87.31,  130.81, 174.61, 130.81, 116.54, 146.83, 174.61, 146.83,
+            130.81, 164.81, 196.00, 164.81, 87.31,  130.81, 174.61, 0,
+          ],
+        },
+      ];
+
+      if (this.musicTimer && !forceNewTrack) return;
+      if (this.musicTimer) {
+        clearInterval(this.musicTimer);
+        this.musicTimer = null;
+      }
+
+      let nextIdx = Math.floor(Math.random() * tracks.length);
+      if (tracks.length > 1 && nextIdx === this.trackIdx) {
+        nextIdx = (nextIdx + 1 + Math.floor(Math.random() * (tracks.length - 1))) % tracks.length;
+      }
+      this.trackIdx = nextIdx;
+      const track = tracks[nextIdx];
+      this.musicStep = 0;
+      this.beatInterval = track.tempo;
+      this.lastBeatTime = performance.now();
+
+      this.musicTimer = setInterval(() => {
+        if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+        const i = this.musicStep % track.melody.length;
+        this.musicStep++;
+        const m = track.melody[i];
+        const b = track.bass[i];
+        if (b > 0) this.tone(b, 0.56, 0.018, 'triangle');
+        if (m > 0) {
+          this.tone(m, 0.65, 0.024, 'sine');
+          if (i % 8 === 0) this.tone(m * 2, 0.42, 0.009, 'sine', 0.04);
+        }
+      }, track.tempo);
+    }
+    toggleMute() {
+      this.muted = !this.muted;
+      return this.muted;
+    }
+    tone(freq, dur = 0.32, vol = 0.08, type = 'triangle', delay = 0) {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      const filter = this.ctx.createBiquadFilter();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(Math.min(2600, freq * 3.8), now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.014);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+    playCharge(colorKey) {
+      const map = { yellow: 392.0, red: 329.63, teal: 440.0, purple: 349.23 };
+      const f = map[colorKey] || 392.0;
+      this.tone(f, 0.28, 0.06, 'sine');
+      this.tone(f * 1.5, 0.36, 0.032, 'triangle', 0.03);
+    }
+    playLightWindow(combo) {
+      const idx = Math.min(this.scale.length - 1, Math.max(0, combo - 1));
+      const f = this.scale[idx];
+      this.tone(f, 0.42, 0.085, 'triangle');
+      this.tone(f * 2, 0.24, 0.03, 'sine', 0.02);
+    }
+    playHeartBonus() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, i) => {
+        this.tone(n, 0.55, 0.075, 'triangle', i * 0.055);
+      });
+    }
+    playRelic() {
+      const notes = [392.0, 493.88, 587.33, 783.99];
+      notes.forEach((n, i) => {
+        this.tone(n, 0.52, 0.072, 'sine', i * 0.07);
+        this.tone(n * 0.5, 0.55, 0.04, 'triangle', i * 0.07);
+      });
+    }
+    playHurt() {
+      this.tone(160, 0.26, 0.09, 'sawtooth');
+      this.tone(110, 0.38, 0.07, 'triangle', 0.04);
+    }
+    playWin() {
+      const chord = [261.63, 329.63, 392.0, 493.88, 523.25, 659.25, 783.99];
+      chord.forEach((n, i) => {
+        this.tone(n, 1.35, 0.06, i % 2 === 0 ? 'triangle' : 'sine', i * 0.085);
+      });
+    }
+  }
+  const sound = new SoundEngine();
+
+  // =========================================================================
+  // 3. PIXEL-ART SPRITE & SCENE HELPERS
+  // =========================================================================
+  function fitCanvas() {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const aspect = W / H;
+    let cw = vw;
+    let ch = vw / aspect;
+    if (ch > vh) {
+      ch = vh;
+      cw = vh * aspect;
+    }
+    canvas.style.width = `${Math.floor(cw)}px`;
+    canvas.style.height = `${Math.floor(ch)}px`;
+  }
+  window.addEventListener('resize', fitCanvas);
+  fitCanvas();
+
+  // Draw one of the 6 rich Soviet interior window scenes
+  function drawWindowInterior(win, x, y, w, h, time) {
+    const ix = Math.round(x);
+    const iy = Math.round(y);
+    const c = COLORS[win.color] || COLORS.yellow;
+
+    if (!win.lit) {
+      // Deep cold dark glass
+      ctx.fillStyle = '#0c1626';
+      ctx.fillRect(ix, iy, w, h);
+      ctx.fillStyle = '#132238';
+      ctx.fillRect(ix + 1, iy + 1, w - 2, h - 4);
+      // Subtle diagonal reflection
+      ctx.fillStyle = '#1f3452';
+      ctx.fillRect(ix + 3, iy + 2, 2, 2);
+      ctx.fillRect(ix + 5, iy + 4, 2, 2);
+      ctx.fillRect(ix + 7, iy + 6, 1, 2);
+      ctx.fillRect(ix + 14, iy + 3, 1, 3);
+      // Mullion crossbars
+      ctx.fillStyle = '#20324a';
+      ctx.fillRect(ix + Math.floor(w / 2), iy, 1, h);
+      ctx.fillRect(ix, iy + Math.floor(h * 0.36), w, 1);
+
+      // Occasional quiet cat silhouette peeking out of a dark window (varied side & fur color!)
+      if (win.darkCat) {
+        const catPalette = ['#804c2c', '#d97a36', '#5e6e82', '#d8e0e8', '#2a3342', '#c4925c'];
+        const catCol = catPalette[win.darkCatColor % catPalette.length];
+        const catX = win.darkCatLeft ? ix + 4 : ix + w - 8;
+        const earOffset = win.darkCatLeft ? 0 : 0;
+        ctx.fillStyle = catCol;
+        ctx.fillRect(catX, iy + h - 6, 4, 5);
+        ctx.fillRect(catX + earOffset, iy + h - 8, 3, 2);
+        ctx.fillRect(catX + earOffset, iy + h - 9, 1, 1);
+        ctx.fillRect(catX + earOffset + 2, iy + h - 9, 1, 1);
+        ctx.fillStyle = '#ffd466';
+        ctx.fillRect(catX + earOffset + 1, iy + h - 7, 1, 1);
+        ctx.fillRect(catX + earOffset + 2, iy + h - 7, 1, 1);
+      }
+
+      // Pulsing Color-Key hint border ("В самое сердце!")
+      if (win.keyColor) {
+        const kc = COLORS[win.keyColor];
+        const pulse = 0.55 + 0.45 * Math.sin(time * 5.2 + win.phase);
+        const rimAlpha = 0.45 + pulse * 0.55;
+        ctx.fillStyle = `rgba(${kc.glow},${(rimAlpha * 0.30).toFixed(3)})`;
+        ctx.fillRect(ix - 3, iy - 3, w + 6, h + 6);
+        ctx.fillStyle = `rgba(${kc.glow},${rimAlpha.toFixed(3)})`;
+        ctx.fillRect(ix - 2, iy - 2, w + 4, 2);
+        ctx.fillRect(ix - 2, iy + h, w + 4, 2);
+        ctx.fillRect(ix - 2, iy, 2, h);
+        ctx.fillRect(ix + w, iy, 2, h);
+        // Tiny orbiting pixel sparkle
+        const per = 2 * (w + h + 4);
+        const p = Math.floor((time * 28 + win.phase * 10) % per);
+        let sx = ix - 2, sy = iy - 2;
+        if (p < w + 4) { sx += p; }
+        else if (p < w + h + 6) { sx += w + 3; sy += p - (w + 4); }
+        else if (p < 2 * w + h + 10) { sx += w + 3 - (p - (w + h + 6)); sy += h + 1; }
+        else { sy += h + 1 - (p - (2 * w + h + 10)); }
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(sx, sy, 2, 2);
+      }
+      return;
+    }
+
+    // Lit warm glowing interior background
+    ctx.fillStyle = c.deep;
+    ctx.fillRect(ix, iy, w, h);
+    ctx.fillStyle = c.hex;
+    ctx.fillRect(ix + 1, iy + 1, w - 2, h - 2);
+
+    // Tie interior scene strictly to the window's mood color so color ALWAYS matches!
+    const scenePools = {
+      red:    [0, 5, 6],     // Red carpet, Soviet poster, Family at New Year table
+      yellow: [1, 4, 7, 8],  // Kitchen, Lampshade & cat, Home New Year tree, Reading with tea
+      teal:   [3, 9, 10],    // Balcony w/ garland, Flickering TV viewer, Frost pattern & candle
+      purple: [2, 11, 12],   // Violet blinds, 1991 cassette deck, Guitarist silhouette
+    };
+    const pool = (win.color && scenePools[win.color]) ? scenePools[win.color] : [0, 1, 2, 3, 4, 5];
+    const sc = pool[win.scene % pool.length];
+    if (sc === 0) {
+      // Scene 0: Red patterned Soviet carpet on wall + curtains
+      ctx.fillStyle = '#8e1b29';
+      ctx.fillRect(ix + 4, iy + 3, w - 8, h - 7);
+      ctx.fillStyle = '#d13d48';
+      ctx.fillRect(ix + 5, iy + 4, w - 10, h - 9);
+      // Diamond carpet pattern
+      ctx.fillStyle = '#ffd466';
+      ctx.fillRect(ix + Math.floor(w / 2) - 2, iy + 6, 4, 3);
+      ctx.fillRect(ix + Math.floor(w / 2) - 1, iy + 5, 2, 5);
+      ctx.fillStyle = '#6d121d';
+      ctx.fillRect(ix + Math.floor(w / 2) - 1, iy + 7, 2, 1);
+      // Curtains
+      ctx.fillStyle = '#ffe5b0';
+      ctx.fillRect(ix + 1, iy + 1, 3, h - 2);
+      ctx.fillRect(ix + w - 4, iy + 1, 3, h - 2);
+      // Table edge bottom
+      ctx.fillStyle = '#47211a';
+      ctx.fillRect(ix + 1, iy + h - 3, w - 2, 2);
+    } else if (sc === 1) {
+      // Scene 1: Warm yellow kitchen with houseplants on sill
+      ctx.fillStyle = '#fff0b3';
+      ctx.fillRect(ix + 2, iy + 2, w - 4, h - 6);
+      // Hanging kitchen lamp
+      ctx.fillStyle = '#704416';
+      ctx.fillRect(ix + Math.floor(w / 2), iy + 1, 1, 4);
+      ctx.fillStyle = '#fffbe0';
+      ctx.fillRect(ix + Math.floor(w / 2) - 2, iy + 4, 5, 2);
+      // Wall tile line
+      ctx.fillStyle = '#e8b954';
+      ctx.fillRect(ix + 1, iy + h - 7, w - 2, 1);
+      // Potted plants on sill
+      ctx.fillStyle = '#2d7a47';
+      ctx.fillRect(ix + 3, iy + h - 7, 4, 3);
+      ctx.fillRect(ix + 4, iy + h - 9, 2, 2);
+      ctx.fillStyle = '#b55635';
+      ctx.fillRect(ix + 3, iy + h - 4, 4, 3);
+      ctx.fillStyle = '#2d7a47';
+      ctx.fillRect(ix + w - 7, iy + h - 6, 3, 2);
+      ctx.fillStyle = '#c46a3b';
+      ctx.fillRect(ix + w - 7, iy + h - 4, 3, 3);
+      // Kettle
+      ctx.fillStyle = '#5e3c2c';
+      ctx.fillRect(ix + 11, iy + h - 5, 4, 3);
+    } else if (sc === 2) {
+      // Scene 2: Violet room with blinds + bottles/plant
+      ctx.fillStyle = '#5b288f';
+      ctx.fillRect(ix + 1, iy + 1, w - 2, h - 2);
+      ctx.fillStyle = '#d39eff';
+      for (let by = iy + 2; by < iy + h - 5; by += 2) {
+        ctx.fillRect(ix + 2, by, w - 4, 1);
+      }
+      // Subtle glow core behind blinds
+      ctx.fillStyle = '#f2d9ff';
+      ctx.fillRect(ix + 7, iy + 4, 8, 2);
+      ctx.fillRect(ix + 6, iy + 6, 10, 2);
+      // Bottles & small plant on sill
+      ctx.fillStyle = '#1b112e';
+      ctx.fillRect(ix + 4, iy + h - 6, 2, 5);
+      ctx.fillRect(ix + 7, iy + h - 5, 2, 4);
+      ctx.fillRect(ix + w - 6, iy + h - 5, 3, 4);
+      ctx.fillStyle = '#4ee3cf';
+      ctx.fillRect(ix + 5, iy + h - 7, 1, 2);
+    } else if (sc === 3) {
+      // Scene 3: Balcony with two silhouettes & colorful garland
+      ctx.fillStyle = '#183b4a';
+      ctx.fillRect(ix + 1, iy + 1, w - 2, h - 2);
+      ctx.fillStyle = '#4ee3cf';
+      ctx.fillRect(ix + 2, iy + 2, w - 4, h - 8);
+      // Two people silhouettes
+      ctx.fillStyle = '#101d2b';
+      ctx.fillRect(ix + 6, iy + 5, 3, 3);
+      ctx.fillRect(ix + 5, iy + 8, 5, 6);
+      ctx.fillRect(ix + 12, iy + 6, 3, 3);
+      ctx.fillRect(ix + 11, iy + 9, 5, 5);
+      // Balcony rail
+      ctx.fillStyle = '#243c4d';
+      ctx.fillRect(ix + 1, iy + h - 5, w - 2, 4);
+      ctx.fillStyle = '#6da1b8';
+      ctx.fillRect(ix + 1, iy + h - 5, w - 2, 1);
+      // Twinkling colorful garland
+      const gc = ['#ff4d5a', '#ffd466', '#4ee3cf', '#c47aff'];
+      for (let i = 0; i < 6; i++) {
+        const bx = ix + 2 + i * 3;
+        const by = iy + 2 + (i % 2);
+        const blink = Math.floor(time * 3 + i + win.phase) % 2 === 0;
+        ctx.fillStyle = blink ? gc[i % 4] : '#ffffff';
+        ctx.fillRect(bx, by, 2, 2);
+      }
+    } else if (sc === 4) {
+      // Scene 4: Cozy lampshade + ginger cat on sill
+      ctx.fillStyle = '#ffe599';
+      ctx.fillRect(ix + 2, iy + 2, w - 4, h - 2);
+      // Lampshade
+      ctx.fillStyle = '#d96926';
+      ctx.fillRect(ix + 4, iy + 4, 7, 4);
+      ctx.fillStyle = '#fff5cc';
+      ctx.fillRect(ix + 5, iy + 5, 5, 2);
+      ctx.fillStyle = '#633519';
+      ctx.fillRect(ix + 7, iy + 8, 1, 5);
+      // Ginger cat silhouette on sill
+      ctx.fillStyle = '#e86f2c';
+      ctx.fillRect(ix + w - 8, iy + h - 6, 5, 4);
+      ctx.fillRect(ix + w - 7, iy + h - 8, 3, 2);
+      // Ears
+      ctx.fillRect(ix + w - 7, iy + h - 9, 1, 1);
+      ctx.fillRect(ix + w - 5, iy + h - 9, 1, 1);
+      // Tail flick
+      const tailUp = Math.sin(time * 2.5 + win.phase) > 0;
+      ctx.fillRect(ix + w - 3, iy + h - (tailUp ? 6 : 5), 2, 1);
+      // Dark window curtain on left
+      ctx.fillStyle = '#874428';
+      ctx.fillRect(ix + 1, iy + 1, 2, h - 2);
+    } else if (sc === 5) {
+      // Scene 5: Room with Soviet poster on wall
+      ctx.fillStyle = '#f5d8a2';
+      ctx.fillRect(ix + 2, iy + 2, w - 4, h - 2);
+      ctx.fillStyle = '#cc2936';
+      ctx.fillRect(ix + 5, iy + 3, 8, 9);
+      ctx.fillStyle = '#ffd466';
+      ctx.fillRect(ix + 8, iy + 5, 2, 2);
+      ctx.fillRect(ix + 7, iy + 7, 4, 1);
+      ctx.fillStyle = '#fff6dc';
+      ctx.fillRect(ix + 6, iy + 9, 6, 1);
+      ctx.fillStyle = '#703a3a';
+      ctx.fillRect(ix + w - 5, iy + 1, 4, h - 2);
+      ctx.fillStyle = '#332028';
+      ctx.fillRect(ix + 1, iy + h - 3, w - 2, 2);
+    } else if (sc === 6) {
+      // Scene 6 (red): Family at the festive New Year table with candle!
+      ctx.fillStyle = '#8f1f2b';
+      ctx.fillRect(ix + 1, iy + 1, w - 2, h - 2);
+      ctx.fillStyle = '#d9454e';
+      ctx.fillRect(ix + 2, iy + 2, w - 4, h - 7);
+      // Two silhouettes sitting at table
+      ctx.fillStyle = '#240f14';
+      ctx.fillRect(ix + 4, iy + 6, 4, 7);
+      ctx.fillRect(ix + 5, iy + 4, 2, 2);
+      ctx.fillRect(ix + w - 8, iy + 6, 4, 7);
+      ctx.fillRect(ix + w - 7, iy + 4, 2, 2);
+      // Festive table & warm candle glow
+      ctx.fillStyle = '#fff0cc';
+      ctx.fillRect(ix + 3, iy + h - 6, w - 6, 3);
+      ctx.fillStyle = '#ffd466';
+      ctx.fillRect(ix + Math.floor(w / 2), iy + h - 9, 2, 3);
+      ctx.fillStyle = '#3d161b';
+      ctx.fillRect(ix + 1, iy + h - 3, w - 2, 2);
+    } else if (sc === 7) {
+      // Scene 7 (yellow): Home decorated New Year spruce tree & gifts!
+      ctx.fillStyle = '#ffeab0';
+      ctx.fillRect(ix + 2, iy + 2, w - 4, h - 2);
+      const tx = ix + Math.floor(w / 2);
+      ctx.fillStyle = '#1f5e43';
+      ctx.fillRect(tx - 5, iy + h - 7, 10, 4);
+      ctx.fillRect(tx - 4, iy + h - 10, 8, 3);
+      ctx.fillRect(tx - 2, iy + h - 13, 4, 3);
+      ctx.fillStyle = '#ff4d5a';
+      ctx.fillRect(tx - 1, iy + h - 15, 2, 2);
+      const gc = ['#ff4d5a', '#4ee3cf', '#ffd466', '#c47aff'];
+      const bl = Math.floor(time * 3 + win.phase) % 4;
+      ctx.fillStyle = gc[bl];
+      ctx.fillRect(tx - 3, iy + h - 6, 2, 2);
+      ctx.fillStyle = gc[(bl + 2) % 4];
+      ctx.fillRect(tx + 1, iy + h - 9, 2, 2);
+      // Little gift boxes under tree
+      ctx.fillStyle = '#d93644';
+      ctx.fillRect(tx - 6, iy + h - 3, 4, 2);
+      ctx.fillStyle = '#4ee3cf';
+      ctx.fillRect(tx + 2, iy + h - 3, 4, 2);
+    } else if (sc === 8) {
+      // Scene 8 (yellow): Person reading a book / drinking tea under floor lamp
+      ctx.fillStyle = '#fff0b8';
+      ctx.fillRect(ix + 2, iy + 2, w - 4, h - 2);
+      // Warm floor lamp on left
+      ctx.fillStyle = '#8c5523';
+      ctx.fillRect(ix + 4, iy + 5, 1, h - 7);
+      ctx.fillStyle = '#ffba42';
+      ctx.fillRect(ix + 2, iy + 3, 5, 3);
+      // Reader silhouette in chair holding book
+      ctx.fillStyle = '#38251a';
+      ctx.fillRect(ix + 11, iy + 7, 4, 3);
+      ctx.fillRect(ix + 10, iy + 10, 6, 6);
+      ctx.fillStyle = '#e8f1fa'; // open book
+      ctx.fillRect(ix + 7, iy + 11, 4, 2);
+      // Steaming mug on sill
+      ctx.fillStyle = '#d9483b';
+      ctx.fillRect(ix + w - 6, iy + h - 5, 3, 3);
+    } else if (sc === 9) {
+      // Scene 9 (teal): Flickering retro TV & viewer silhouette in armchair
+      const tvFlick = Math.sin(time * 9 + win.phase) > 0 ? '#7ef7e6' : '#3ebfb0';
+      ctx.fillStyle = '#123642';
+      ctx.fillRect(ix + 1, iy + 1, w - 2, h - 2);
+      // Glowing TV screen on right
+      ctx.fillStyle = '#263847';
+      ctx.fillRect(ix + w - 9, iy + h - 9, 7, 7);
+      ctx.fillStyle = tvFlick;
+      ctx.fillRect(ix + w - 8, iy + h - 8, 5, 5);
+      // Viewer silhouette in armchair on left
+      ctx.fillStyle = '#0d1d26';
+      ctx.fillRect(ix + 4, iy + 6, 4, 4);
+      ctx.fillRect(ix + 3, iy + 10, 7, 6);
+      // Subtle cyan TV glow rays
+      ctx.fillStyle = 'rgba(126,247,230,0.26)';
+      ctx.fillRect(ix + 9, iy + 5, 6, 8);
+    } else if (sc === 10) {
+      // Scene 10 (teal): Frost snowflake pattern & warm candle on sill
+      ctx.fillStyle = '#1c4d5e';
+      ctx.fillRect(ix + 1, iy + 1, w - 2, h - 2);
+      ctx.fillStyle = '#b8fff6';
+      ctx.fillRect(ix + 4, iy + 4, 3, 1);
+      ctx.fillRect(ix + 5, iy + 3, 1, 3);
+      ctx.fillRect(ix + w - 7, iy + 5, 3, 1);
+      ctx.fillRect(ix + w - 6, iy + 4, 1, 3);
+      ctx.fillRect(ix + 10, iy + 3, 2, 1);
+      // Cozy lit candle on windowsill
+      ctx.fillStyle = '#fff5e0';
+      ctx.fillRect(ix + Math.floor(w / 2) - 1, iy + h - 6, 2, 5);
+      ctx.fillStyle = '#ffd466';
+      ctx.fillRect(ix + Math.floor(w / 2) - 1, iy + h - 8, 2, 2);
+      ctx.fillStyle = '#ff9944';
+      ctx.fillRect(ix + Math.floor(w / 2) - 2, iy + h - 9, 4, 1);
+    } else if (sc === 11) {
+      // Scene 11 (purple): 1991 cassette boombox with blinking LED meters!
+      ctx.fillStyle = '#381e5e';
+      ctx.fillRect(ix + 1, iy + 1, w - 2, h - 2);
+      ctx.fillStyle = '#9d66db';
+      ctx.fillRect(ix + 2, iy + 2, w - 4, h - 8);
+      // Boombox body on sill
+      ctx.fillStyle = '#1a1226';
+      ctx.fillRect(ix + 4, iy + h - 8, w - 8, 6);
+      // Speakers
+      ctx.fillStyle = '#4a3569';
+      ctx.fillRect(ix + 5, iy + h - 7, 4, 4);
+      ctx.fillRect(ix + w - 9, iy + h - 7, 4, 4);
+      // Blinking LED equalizer bars
+      const eq = Math.floor(time * 6 + win.phase) % 3;
+      ctx.fillStyle = eq === 0 ? '#4ee3cf' : '#ff4d5a';
+      ctx.fillRect(ix + 10, iy + h - 6, 2, 2);
+      ctx.fillStyle = eq === 1 ? '#ffd466' : '#4ee3cf';
+      ctx.fillRect(ix + 12, iy + h - 7, 2, 3);
+    } else {
+      // Scene 12 (purple): Silhouette of a guitarist by the evening window
+      ctx.fillStyle = '#4a2475';
+      ctx.fillRect(ix + 1, iy + 1, w - 2, h - 2);
+      ctx.fillStyle = '#b47bf0';
+      ctx.fillRect(ix + 2, iy + 2, w - 4, h - 7);
+      // Guitarist silhouette
+      ctx.fillStyle = '#180d29';
+      ctx.fillRect(ix + 7, iy + 5, 4, 4);
+      ctx.fillRect(ix + 6, iy + 9, 6, 7);
+      // Guitar body & neck
+      ctx.fillStyle = '#5c3420';
+      ctx.fillRect(ix + 10, iy + 11, 5, 4);
+      ctx.fillRect(ix + 14, iy + 10, 5, 1);
+      // Curtain edge
+      ctx.fillStyle = '#2d144d';
+      ctx.fillRect(ix + 1, iy + 1, 3, h - 2);
+    }
+
+    // Subtle unifying tint wash so the window's mood color is 100% unmistakable
+    ctx.fillStyle = `rgba(${c.glow},0.16)`;
+    ctx.fillRect(ix, iy, w, h);
+
+    // Crisp outer glass highlight & thin mullion
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.fillRect(ix + Math.floor(w / 2), iy, 1, h);
+    ctx.fillRect(ix, iy + Math.floor(h * 0.34), w, 1);
+  }
+
+  // Draw 5 bespoke Soviet relic pixel sprites (~14x14) with pulsing halo & sparkle
+  function drawRelic(r, sx, sy, time) {
+    const cx = Math.round(sx);
+    const cy = Math.round(sy + Math.sin(time * 2.8 + r.phase) * 3.5);
+    const pulse = 0.5 + 0.5 * Math.sin(time * 4.2 + r.phase);
+
+    // Soft pulsing pixel halo (NO harsh black outline)
+    const glowRgb = r.type === 'cat' ? '255,155,70' : r.type === 'dove' ? '150,235,255' : r.type === 'cassette' ? '196,122,255' : '255,92,88';
+    drawPixelGlow(cx, cy, 13 + Math.round(pulse * 3), glowRgb, 0.36);
+
+    if (r.type === 'hammer') {
+      // Серп и Молот (golden on subtle ruby shimmer)
+      ctx.fillStyle = '#ffd466';
+      // Sickle curve
+      ctx.fillRect(cx - 4, cy - 5, 5, 2);
+      ctx.fillRect(cx + 1, cy - 4, 2, 2);
+      ctx.fillRect(cx + 2, cy - 2, 2, 5);
+      ctx.fillRect(cx - 1, cy + 2, 4, 2);
+      ctx.fillRect(cx - 4, cy + 3, 3, 2);
+      // Hammer head & handle
+      ctx.fillStyle = '#ffec9e';
+      ctx.fillRect(cx - 5, cy - 2, 4, 3);
+      ctx.fillStyle = '#d98a2b';
+      ctx.fillRect(cx - 2, cy, 2, 2);
+      ctx.fillRect(cx, cy + 1, 2, 2);
+      ctx.fillRect(cx + 2, cy + 3, 2, 2);
+    } else if (r.type === 'cassette') {
+      // Аудиокассета 1991
+      ctx.fillStyle = '#31234a';
+      ctx.fillRect(cx - 7, cy - 4, 14, 9);
+      ctx.fillStyle = '#c47aff';
+      ctx.fillRect(cx - 6, cy - 3, 12, 4);
+      ctx.fillStyle = '#ffd466';
+      ctx.fillRect(cx - 5, cy - 2, 10, 1);
+      // Reels
+      ctx.fillStyle = '#f4f8ff';
+      ctx.fillRect(cx - 4, cy, 2, 2);
+      ctx.fillRect(cx + 2, cy, 2, 2);
+      // Bottom notch
+      ctx.fillStyle = '#181026';
+      ctx.fillRect(cx - 4, cy + 3, 8, 2);
+    } else if (r.type === 'cat') {
+      // Рыжий Кот
+      ctx.fillStyle = '#f07b30';
+      ctx.fillRect(cx - 4, cy - 1, 8, 5); // body
+      ctx.fillRect(cx - 4, cy - 5, 7, 4); // head
+      // Ears
+      ctx.fillRect(cx - 4, cy - 7, 2, 2);
+      ctx.fillRect(cx + 1, cy - 7, 2, 2);
+      // Tail
+      ctx.fillRect(cx + 4, cy - 2, 2, 4);
+      ctx.fillRect(cx + 5, cy - 4, 2, 2);
+      // Cream chest & eyes
+      ctx.fillStyle = '#ffe5b0';
+      ctx.fillRect(cx - 2, cy, 4, 3);
+      ctx.fillStyle = '#1c120d';
+      ctx.fillRect(cx - 3, cy - 4, 1, 1);
+      ctx.fillRect(cx + 1, cy - 4, 1, 1);
+    } else if (r.type === 'dove') {
+      // Голубь «МИР»
+      ctx.fillStyle = '#e8f7ff';
+      ctx.fillRect(cx - 4, cy - 1, 7, 4);
+      ctx.fillRect(cx - 6, cy - 3, 4, 3); // wing up
+      ctx.fillRect(cx - 7, cy - 5, 3, 2);
+      ctx.fillRect(cx + 2, cy - 3, 3, 3); // head
+      ctx.fillRect(cx - 6, cy + 2, 3, 2); // tail
+      // Beak & olive twig
+      ctx.fillStyle = '#ffd466';
+      ctx.fillRect(cx + 5, cy - 2, 2, 1);
+      ctx.fillStyle = '#4ee3cf';
+      ctx.fillRect(cx + 4, cy - 4, 2, 1);
+      ctx.fillRect(cx + 6, cy - 3, 1, 2);
+    } else if (r.type === 'mandarin') {
+      // Новогодний Мандарин
+      ctx.fillStyle = '#ff7b1c';
+      ctx.fillRect(cx - 4, cy - 3, 8, 7);
+      ctx.fillRect(cx - 3, cy - 4, 6, 9);
+      ctx.fillStyle = '#ffb84d';
+      ctx.fillRect(cx - 2, cy - 2, 3, 3);
+      ctx.fillStyle = '#38a852';
+      ctx.fillRect(cx, cy - 6, 4, 2);
+      ctx.fillRect(cx - 1, cy - 5, 2, 1);
+    } else if (r.type === 'sputnik') {
+      // Спутник-1
+      ctx.fillStyle = '#b4c8de';
+      ctx.fillRect(cx - 3, cy - 3, 6, 6);
+      ctx.fillStyle = '#e8f4ff';
+      ctx.fillRect(cx - 2, cy - 2, 3, 3);
+      ctx.fillStyle = '#8fa8c4';
+      ctx.fillRect(cx - 7, cy - 5, 4, 1);
+      ctx.fillRect(cx - 8, cy - 1, 5, 1);
+      ctx.fillRect(cx - 7, cy + 4, 4, 1);
+      ctx.fillRect(cx - 6, cy + 6, 3, 1);
+      ctx.fillStyle = '#ff4d5a';
+      ctx.fillRect(cx + 1, cy, 1, 1);
+    } else if (r.type === 'carnation') {
+      // Красная Гвоздика
+      ctx.fillStyle = '#2d8a52';
+      ctx.fillRect(cx, cy + 1, 1, 6);
+      ctx.fillRect(cx - 2, cy + 3, 2, 1);
+      ctx.fillRect(cx + 1, cy + 4, 2, 1);
+      ctx.fillStyle = '#e02f3f';
+      ctx.fillRect(cx - 4, cy - 4, 9, 4);
+      ctx.fillRect(cx - 3, cy - 6, 7, 2);
+      ctx.fillStyle = '#ff7d8a';
+      ctx.fillRect(cx - 3, cy - 4, 2, 2);
+      ctx.fillRect(cx + 1, cy - 5, 2, 2);
+    } else if (r.type === 'matryoshka') {
+      // Матрёшка
+      ctx.fillStyle = '#d92938';
+      ctx.fillRect(cx - 4, cy - 1, 8, 7);
+      ctx.fillRect(cx - 3, cy - 5, 6, 4);
+      ctx.fillStyle = '#ffe0b5';
+      ctx.fillRect(cx - 2, cy - 4, 4, 3);
+      ctx.fillStyle = '#1f120b';
+      ctx.fillRect(cx - 1, cy - 3, 1, 1);
+      ctx.fillRect(cx + 1, cy - 3, 1, 1);
+      ctx.fillStyle = '#ffd466';
+      ctx.fillRect(cx - 2, cy + 1, 4, 3);
+    } else {
+      // Красная Звезда
+      ctx.fillStyle = '#ff3b4d';
+      ctx.fillRect(cx - 1, cy - 6, 2, 12);
+      ctx.fillRect(cx - 6, cy - 2, 12, 3);
+      ctx.fillRect(cx - 4, cy + 1, 8, 2);
+      ctx.fillRect(cx - 5, cy + 3, 3, 2);
+      ctx.fillRect(cx + 2, cy + 3, 3, 2);
+      ctx.fillStyle = '#ff9aa2';
+      ctx.fillRect(cx - 1, cy - 4, 2, 4);
+      ctx.fillRect(cx - 3, cy - 1, 6, 2);
+    }
+
+    // Traveling sparkle glint
+    const sp = Math.floor((time * 6 + r.phase * 4) % 8);
+    if (sp < 4) {
+      const offsets = [[-5, -5], [5, -4], [4, 5], [-5, 4]];
+      const [ox, oy] = offsets[sp];
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(cx + ox, cy + oy, 1, 1);
+      ctx.fillRect(cx + ox - 1, cy + oy, 3, 1);
+      ctx.fillRect(cx + ox, cy + oy - 1, 1, 3);
+    }
+  }
+
+  // Draw full-wall Soviet ceramic mosaic mural covering the ENTIRE shaded side wall (торец):
+  // 0: Олимпийский Мишка  1: Наука  2: Космос (Ракета)  3: Голубь Мира и Солнце
+  function drawBuildingMosaic(mx, my, mw, mh, patternId) {
+    const x = Math.round(mx), y = Math.round(my);
+    ctx.fillStyle = '#141e2e';
+    ctx.fillRect(x - 1, y - 1, mw + 2, mh + 2);
+    const p = patternId % 4;
+    const cx = x + Math.floor(mw / 2);
+
+    if (p === 0) {
+      // === 0. ОЛИМПИЙСКИЙ МИШКА (full-height gable mosaic) ===
+      // Sky gradient bands
+      ctx.fillStyle = '#2d4c73';
+      ctx.fillRect(x, y, mw, mh);
+      ctx.fillStyle = '#3f6a96';
+      ctx.fillRect(x, y + Math.floor(mh * 0.18), mw, Math.floor(mh * 0.36));
+      ctx.fillStyle = '#5c8ab5';
+      ctx.fillRect(x, y + Math.floor(mh * 0.48), mw, Math.floor(mh * 0.18));
+      // Warm rising sun halo behind Mishka
+      ctx.fillStyle = '#d98448';
+      ctx.fillRect(x + 3, y + Math.floor(mh * 0.24), mw - 6, Math.floor(mh * 0.34));
+      ctx.fillStyle = '#ffd466';
+      ctx.fillRect(x + 6, y + Math.floor(mh * 0.28), mw - 12, Math.floor(mh * 0.26));
+      // Stylized green stadium grass / plinth at bottom
+      ctx.fillStyle = '#2b5e47';
+      ctx.fillRect(x, y + mh - Math.floor(mh * 0.14), mw, Math.floor(mh * 0.14));
+      ctx.fillStyle = '#3d8262';
+      ctx.fillRect(x, y + mh - Math.floor(mh * 0.14), mw, 3);
+      // 5 Olympic rings band near top
+      const ringCols = ['#2b78e4', '#1c1c1c', '#e03a3e', '#ffd466', '#38a852'];
+      for (let i = 0; i < 5; i++) {
+        ctx.fillStyle = ringCols[i];
+        ctx.fillRect(cx - 10 + i * 4, y + 6 + (i % 2) * 3, 4, 3);
+        ctx.fillStyle = '#2d4c73';
+        ctx.fillRect(cx - 9 + i * 4, y + 7 + (i % 2) * 3, 2, 1);
+      }
+      // Large Olympic Mishka centered in the gable
+      const by = y + Math.floor(mh * 0.42);
+      // Ears
+      ctx.fillStyle = '#6b3e26';
+      ctx.fillRect(cx - 8, by - 14, 5, 5);
+      ctx.fillRect(cx + 3, by - 14, 5, 5);
+      ctx.fillStyle = '#c48a5c';
+      ctx.fillRect(cx - 7, by - 13, 2, 2);
+      ctx.fillRect(cx + 5, by - 13, 2, 2);
+      // Head
+      ctx.fillStyle = '#854e30';
+      ctx.fillRect(cx - 7, by - 11, 14, 12);
+      ctx.fillStyle = '#dfb086'; // snout
+      ctx.fillRect(cx - 4, by - 5, 8, 5);
+      ctx.fillStyle = '#1f120b'; // eyes, nose & smile
+      ctx.fillRect(cx - 4, by - 8, 2, 2);
+      ctx.fillRect(cx + 2, by - 8, 2, 2);
+      ctx.fillRect(cx - 2, by - 4, 4, 2);
+      ctx.fillRect(cx - 2, by - 1, 4, 1);
+      // Torso & waving arms
+      ctx.fillStyle = '#854e30';
+      ctx.fillRect(cx - 8, by + 1, 16, 17);
+      ctx.fillRect(cx - 12, by - 3, 4, 10); // waving left arm up
+      ctx.fillRect(cx + 8, by + 2, 4, 11);  // right arm
+      ctx.fillStyle = '#dfb086'; // belly
+      ctx.fillRect(cx - 5, by + 3, 10, 12);
+      // Iconic 5-color Olympic belt
+      const beltCols = ['#2b78e4', '#ffd466', '#1c1c1c', '#38a852', '#e03a3e'];
+      for (let bi = 0; bi < 5; bi++) {
+        ctx.fillStyle = beltCols[bi];
+        ctx.fillRect(cx - 8 + bi * 3, by + 15, 3, 3);
+      }
+      // Legs
+      ctx.fillStyle = '#6b3e26';
+      ctx.fillRect(cx - 7, by + 18, 6, 10);
+      ctx.fillRect(cx + 1, by + 18, 6, 10);
+      ctx.fillStyle = '#4a2918';
+      ctx.fillRect(cx - 8, by + 26, 7, 3);
+      ctx.fillRect(cx + 1, by + 26, 7, 3);
+    } else if (p === 1) {
+      // === 1. НАУКА (full-height Atom, orbits, star & open book) ===
+      ctx.fillStyle = '#182645';
+      ctx.fillRect(x, y, mw, mh);
+      ctx.fillStyle = '#203660';
+      ctx.fillRect(x + 1, y + 1, mw - 2, mh - 2);
+      // Decorative crimson & gold top/bottom mosaic frieze bands
+      ctx.fillStyle = '#b52e3a';
+      ctx.fillRect(x, y, mw, 5);
+      ctx.fillRect(x, y + mh - 6, mw, 6);
+      ctx.fillStyle = '#ffd466';
+      for (let fx = x + 1; fx < x + mw - 1; fx += 4) {
+        ctx.fillRect(fx, y + 2, 2, 1);
+        ctx.fillRect(fx, y + mh - 4, 2, 1);
+      }
+      // Top radiant Soviet star
+      const sy = y + Math.floor(mh * 0.16);
+      ctx.fillStyle = '#ff4d5a';
+      ctx.fillRect(cx - 1, sy - 5, 2, 10);
+      ctx.fillRect(cx - 5, sy - 1, 10, 2);
+      ctx.fillStyle = '#ffd466';
+      ctx.fillRect(cx - 1, sy - 1, 2, 2);
+
+      // Large stylized Atom spanning center of gable
+      const cy = y + Math.floor(mh * 0.50);
+      const rad = Math.max(8, Math.floor(mw * 0.36));
+      for (let i = -rad; i <= rad; i++) {
+        const yOff = Math.round(i * 1.15);
+        const curve = Math.round(Math.cos(i / rad * 1.3) * 3);
+        ctx.fillStyle = '#4ee3cf';
+        ctx.fillRect(cx + i, cy + yOff - curve, 2, 2);
+        ctx.fillStyle = '#ff7075';
+        ctx.fillRect(cx + i, cy - yOff + curve, 2, 2);
+      }
+      // Wide horizontal gold orbit
+      ctx.fillStyle = '#ffd466';
+      ctx.fillRect(cx - rad - 1, cy - 1, rad * 2 + 2, 2);
+      ctx.fillRect(cx - rad + 2, cy - 4, rad * 2 - 4, 1);
+      ctx.fillRect(cx - rad + 2, cy + 4, rad * 2 - 4, 1);
+      // Electron nodes
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(cx + rad - 2, cy - rad + 1, 3, 3);
+      ctx.fillRect(cx - rad, cy + rad - 3, 3, 3);
+      ctx.fillRect(cx - rad + 2, cy - 2, 2, 2);
+      // Glowing nucleus core
+      ctx.fillStyle = '#ff3b4d';
+      ctx.fillRect(cx - 3, cy - 3, 6, 6);
+      ctx.fillStyle = '#ffd466';
+      ctx.fillRect(cx - 2, cy - 2, 4, 4);
+      ctx.fillStyle = '#fff5cc';
+      ctx.fillRect(cx - 1, cy - 1, 2, 2);
+
+      // Open book of knowledge near bottom
+      const bky = y + mh - Math.floor(mh * 0.22);
+      ctx.fillStyle = '#d8e8f8';
+      ctx.fillRect(cx - 9, bky, 8, 6);
+      ctx.fillRect(cx + 1, bky, 8, 6);
+      ctx.fillStyle = '#ffd466';
+      ctx.fillRect(cx - 1, bky - 1, 2, 8);
+      ctx.fillStyle = '#4e6f99';
+      ctx.fillRect(cx - 7, bky + 2, 5, 1);
+      ctx.fillRect(cx + 2, bky + 2, 5, 1);
+    } else if (p === 2) {
+      // === 2. КОСМОС / РАКЕТА (full-height soaring rocket) ===
+      ctx.fillStyle = '#121d38';
+      ctx.fillRect(x, y, mw, mh);
+      // Starfield pixels
+      for (let i = 0; i < 18; i++) {
+        const sx = x + 2 + Math.floor(hash2(i, p) * (mw - 4));
+        const sy = y + 3 + Math.floor(hash2(p, i + 7) * (mh - 12));
+        ctx.fillStyle = i % 3 === 0 ? '#ffd466' : '#a8c8f0';
+        ctx.fillRect(sx, sy, 1, 1);
+      }
+      // Planet with rings in upper corner
+      ctx.fillStyle = '#4ee3cf';
+      ctx.fillRect(x + 3, y + 10, 7, 7);
+      ctx.fillStyle = '#ffd466';
+      ctx.fillRect(x + 1, y + 13, 11, 1);
+      // Red/cream Soviet rocket soaring vertically
+      const ryTop = y + Math.floor(mh * 0.20);
+      const rBodyH = Math.floor(mh * 0.42);
+      // Exhaust flame plume down to bottom
+      ctx.fillStyle = '#ff6a33';
+      ctx.fillRect(cx - 4, ryTop + rBodyH, 8, mh - (ryTop - y) - rBodyH);
+      ctx.fillStyle = '#ffd466';
+      ctx.fillRect(cx - 2, ryTop + rBodyH, 4, mh - (ryTop - y) - rBodyH - 2);
+      ctx.fillStyle = '#fff5cc';
+      ctx.fillRect(cx - 1, ryTop + rBodyH, 2, 10);
+      // Rocket nose cone
+      ctx.fillStyle = '#e03a3e';
+      ctx.fillRect(cx - 1, ryTop - 6, 2, 6);
+      ctx.fillRect(cx - 3, ryTop - 2, 6, 4);
+      // Cream rocket body
+      ctx.fillStyle = '#e8dfc5';
+      ctx.fillRect(cx - 5, ryTop + 2, 10, rBodyH - 2);
+      // Red stripe & porthole window
+      ctx.fillStyle = '#e03a3e';
+      ctx.fillRect(cx - 5, ryTop + Math.floor(rBodyH * 0.52), 10, 4);
+      ctx.fillStyle = '#4ee3cf';
+      ctx.fillRect(cx - 2, ryTop + 8, 4, 4);
+      // Stabilizer fins
+      ctx.fillStyle = '#e03a3e';
+      ctx.fillRect(cx - 9, ryTop + rBodyH - 12, 4, 12);
+      ctx.fillRect(cx + 5, ryTop + rBodyH - 12, 4, 12);
+    } else {
+      // === 3. ГОЛУБЬ МИРА И СОЛНЦЕ (full-height Soviet sun & peace dove) ===
+      ctx.fillStyle = '#243e63';
+      ctx.fillRect(x, y, mw, mh);
+      // Warm crimson-gold sun rays in upper half
+      const sunY = y + Math.floor(mh * 0.28);
+      ctx.fillStyle = '#d94d48';
+      ctx.fillRect(x, sunY - 12, mw, 26);
+      ctx.fillStyle = '#f09143';
+      ctx.fillRect(x + 2, sunY - 8, mw - 4, 18);
+      ctx.fillStyle = '#ffd466';
+      ctx.fillRect(x + 6, sunY - 5, mw - 12, 12);
+      // White soaring Peace Dove spanning center
+      const dy = y + Math.floor(mh * 0.50);
+      ctx.fillStyle = '#eef7ff';
+      ctx.fillRect(cx - 6, dy, 12, 6);        // body
+      ctx.fillRect(cx - 10, dy - 7, 7, 7);    // left wing up
+      ctx.fillRect(cx - 12, dy - 12, 5, 5);
+      ctx.fillRect(cx + 3, dy - 6, 7, 6);     // right wing up
+      ctx.fillRect(cx + 6, dy - 11, 5, 5);
+      ctx.fillRect(cx + 5, dy - 1, 5, 4);     // head
+      ctx.fillRect(cx - 10, dy + 4, 5, 4);    // tail
+      ctx.fillStyle = '#ffd466';
+      ctx.fillRect(cx + 10, dy, 2, 1);        // beak
+      ctx.fillStyle = '#38c77a';
+      ctx.fillRect(cx + 9, dy - 2, 3, 2);     // olive branch
+      // Stylized layered sea waves at bottom
+      const waveTop = y + mh - Math.floor(mh * 0.24);
+      ctx.fillStyle = '#1e5c8a';
+      ctx.fillRect(x, waveTop, mw, mh - (waveTop - y));
+      for (let wy = waveTop; wy < y + mh; wy += 6) {
+        ctx.fillStyle = (wy - waveTop) % 12 === 0 ? '#4ee3cf' : '#2e86b8';
+        for (let wx = x; wx < x + mw; wx += 4) {
+          ctx.fillRect(wx, wy + ((wx / 4) % 2), 3, 2);
+        }
+      }
+    }
+
+    // Subtle ceramic tile grout grid across full wall
+    ctx.fillStyle = 'rgba(10,18,32,0.26)';
+    for (let tx = 0; tx <= mw; tx += 3) ctx.fillRect(x + tx, y, 1, mh);
+    for (let ty = 0; ty <= mh; ty += 3) ctx.fillRect(x, y + ty, mw, 1);
+  }
+
+  // Draw bare winter tree with snow resting on branches
+  function drawWinterTree(sx, baseY, h, seed) {
+    const x = Math.round(sx);
+    const y = Math.round(baseY);
+    ctx.fillStyle = '#0c1624';
+    ctx.fillRect(x - 1, y - h, 3, h);
+    ctx.fillStyle = '#18283e';
+    ctx.fillRect(x, y - h, 1, h);
+    // Branches
+    for (let i = 0; i < 6; i++) {
+      const by = y - Math.floor(h * (0.32 + i * 0.11));
+      const dir = i % 2 === 0 ? 1 : -1;
+      const len = 8 + Math.floor(hash2(seed, i) * 14);
+      ctx.fillStyle = '#0c1624';
+      for (let j = 0; j < len; j++) {
+        const bx = x + dir * j;
+        const py = by - Math.floor(j * 0.55);
+        ctx.fillRect(bx, py, 1, 1);
+        if (j % 3 === 0 && j > 2) {
+          ctx.fillStyle = '#6c8bab';
+          ctx.fillRect(bx, py - 1, 2, 1);
+          ctx.fillStyle = '#0c1624';
+        }
+      }
+    }
+  }
+
+  // =========================================================================
+  // 4. ENDLESS WORLD STREAMING (NON-OVERLAPPING 2.5D COURTYARDS)
+  // =========================================================================
+  let world = null;
+
+  const KIOSK_LABELS = ['СОЮЗПЕЧАТЬ', 'ХЛЕБ', 'БУЛОЧНАЯ', 'ТАБАК', 'ЦВЕТЫ', 'МОРОЖЕНОЕ', 'КВАС', 'АПТЕКА', 'ПОЧТА'];
+  const SHOP_SIGNS = ['ПРОДУКТЫ', 'ГАСТРОНОМ', 'КНИГИ', 'АПТЕКА', 'ОПТИКА'];
+  const ROOF_SIGNS = ['СССР', 'МИР 1991', 'МАЙ', 'МИР ТРУД МАЙ', 'СЛАВА ТРУДУ', 'ГАСТРОНОМ', 'ПРОДУКТЫ', 'МИР', 'СССР 1991'];
+  const STREET_SIGNS = ['УЛ. МИРА', 'ПР. ЛЕНИНА', 'УЛ. СОВЕТСКАЯ', 'УЛ. КРАСНАЯ', 'БУЛ. ПОБЕДЫ'];
+  const WALL_PALETTES = [
+    { wall: '#314459', side: '#1f2e40', style: 'khrush', roofType: 'flat' },
+    { wall: '#4d3b38', side: '#332522', style: 'stalinka', roofType: 'cornice' },
+    { wall: '#2b3e54', side: '#1b2838', style: 'panel', roofType: 'tower' },
+    { wall: '#473133', side: '#2e1d20', style: 'brick', roofType: 'pitched' },
+    { wall: '#2e4652', side: '#1d2e38', style: 'sub', roofType: 'flat' },
+    { wall: '#384a45', side: '#222f2c', style: 'khrush', roofType: 'pitched' },
+    { wall: '#3d3948', side: '#272433', style: 'panel', roofType: 'tower' },
+    { wall: '#4a4337', side: '#302b22', style: 'stalinka', roofType: 'cornice' },
+  ];
+
+  function createWorld() {
+    const farPanelkas = [];
+    for (let fx = -40; fx < 1300; fx += 44) {
+      const fw = 30 + Math.floor(hash2(fx, 1) * 28);
+      const fh = 68 + Math.floor(hash2(fx, 2) * 78);
+      const fWins = [];
+      const cols = Math.floor((fw - 8) / 7);
+      const rows = Math.floor((fh - 14) / 10);
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (hash2(fx + c * 7, r * 13) > 0.70) {
+            fWins.push({
+              x: 4 + c * 7,
+              y: 8 + r * 10,
+              c: hash2(fx + r, c + 9) > 0.35 ? '#e6a553' : '#b85c4a',
+              flicker: hash2(c, fx + r) * 6,
+            });
+          }
+        }
+      }
+      farPanelkas.push({ x: fx, w: fw, h: fh, wins: fWins });
+    }
+
+    const w = {
+      buildings: [],
+      props: [],
+      cables: [],
+      relics: [],
+      gusts: [], // Frost gust hazards that chill the flame!
+      stars: [], // Checkpoint Red Stars every 8 buildings (endless!)
+      farPanelkas,
+      nextX: 160,
+      bIndex: 0,
+      keyIdx: 0,
+      relicCycleIdx: 0,
+      lastBuilding: null,
+      recentSpecials: [],
+      prevDistrictStarX: 0,
+      nextDistrictStarX: 1600,
+    };
+    ensureWorldAhead(w, 900);
+    return w;
+  }
+
+  function generateNextBuilding(w) {
+    const bi = w.bIndex++;
+    const isCheckpoint = (bi > 0 && bi % 8 === 0);
+    const districtIdx = Math.floor(bi / 8) + 1;
+    // Rare iconic Soviet & Belarusian landmarks — unlocked gradually by district!
+    let archSpecial = null;
+    if (!isCheckpoint && districtIdx >= 3 && hash2(bi * 31, 97) > 0.78) {
+      let specials = ['corn', 'ship', 'stilts', 'arch'];
+      if (districtIdx >= 4) specials = specials.concat(['cinema_october', 'mogilev_theater']);
+      if (districtIdx >= 5) specials = specials.concat(['gates', 'bntu_sail']);
+      if (districtIdx >= 6) specials.push('brest_fortress');
+      if (districtIdx >= 7) specials.push('grodno_tower');
+      if (districtIdx >= 8) specials.push('vitebsk_townhall');
+      if (districtIdx >= 9) specials.push('gomel_palace');
+      // Never repeat a landmark that appeared among the last 3 special buildings!
+      const fresh = specials.filter(sp => !w.recentSpecials.includes(sp));
+      const pool = fresh.length > 0 ? fresh : specials;
+      archSpecial = pool[Math.floor(hash2(bi, 53) * pool.length)];
+      w.recentSpecials.push(archSpecial);
+      if (w.recentSpecials.length > 3) w.recentSpecials.shift();
+    }
+
+    const pal = WALL_PALETTES[(bi * 3 + Math.floor(hash2(bi, 5) * WALL_PALETTES.length)) % WALL_PALETTES.length];
+    const floors = isCheckpoint
+      ? 6
+      : (archSpecial === 'cinema_october' ? 3 : (archSpecial === 'gomel_palace' ? 4 : (archSpecial === 'bntu_sail' ? 5 : (archSpecial === 'vitebsk_townhall' ? 5 : (archSpecial === 'brest_fortress' ? 3
+        : (archSpecial === 'grodno_tower' ? 5 : (archSpecial === 'corn' ? 6 : (archSpecial === 'gates' ? 5 : (archSpecial === 'ship' ? 4
+          : (archSpecial === 'stilts' ? 4 : (archSpecial === 'mogilev_theater' ? 3 : (archSpecial === 'arch' ? 4
+            : (pal.style === 'sub' ? 2 : (pal.style === 'stalinka' ? 4 + (bi % 2) : (pal.style === 'panel' ? 5 + (bi % 2) : 3 + (bi % 2))))))))))))))));
+    const bw = isCheckpoint
+      ? 182
+      : (archSpecial === 'cinema_october' ? 162 : (archSpecial === 'gomel_palace' ? 176 : (archSpecial === 'bntu_sail' ? 168 : (archSpecial === 'vitebsk_townhall' ? 132 : (archSpecial === 'brest_fortress' ? 148
+        : (archSpecial === 'grodno_tower' ? 116 : (archSpecial === 'corn' ? 118 : (archSpecial === 'gates' ? 136 : (archSpecial === 'ship' ? 196
+          : (archSpecial === 'arch' ? 168 : (archSpecial === 'mogilev_theater' ? 164 : (archSpecial === 'stilts' ? 156
+            : (pal.style === 'sub' ? 98 + (bi % 2) * 14
+              : (pal.style === 'stalinka' ? 148 + (bi % 2) * 20
+                : (floors >= 5 ? 128 + (bi % 3) * 24 : 112 + (bi % 3) * 18)))))))))))))));
+    const gap = 88 + (bi % 4) * 12;
+
+    const floorH = 26;
+    const roofPad = 10;
+    const stiltH = archSpecial === 'stilts' ? 20 : 0;
+    const basePad = archSpecial === 'stilts' ? 10 : 28;
+    const bh = floors * floorH + roofPad + basePad + stiltH;
+    const bx = w.nextX;
+    const by = GROUND_Y - bh;
+    const hasSideMosaic = (bi % 2 === 0 || isCheckpoint) && floors >= 3 && !archSpecial;
+    const depth = hasSideMosaic ? 20 : 16 + (bi % 2) * 4;
+
+    const winW = 24;
+    const winH = 18;
+    const marginX = 12;
+    const usableW = bw - marginX * 2;
+    const cols = Math.max(2, Math.floor((usableW + 8) / (winW + 10)));
+    const stepX = (usableW - winW) / Math.max(1, cols - 1);
+
+    const keyCycle = ['red', 'teal', 'yellow', 'purple'];
+    const windows = [];
+    for (let r = 0; r < floors; r++) {
+      for (let c = 0; c < cols; c++) {
+        // Skip center bottom window on arch building (carved courtyard portal!)
+        if (archSpecial === 'arch' && r === floors - 1 && c === Math.floor(cols / 2)) {
+          continue;
+        }
+        // Pure monumental landmarks without standard apartment window grids
+        if (archSpecial === 'mogilev_theater' || archSpecial === 'grodno_tower' || archSpecial === 'brest_fortress' || archSpecial === 'vitebsk_townhall' || archSpecial === 'bntu_sail' || archSpecial === 'gomel_palace' || archSpecial === 'cinema_october') {
+          continue;
+        }
+        const wx = Math.round(bx + marginX + c * stepX);
+        const wy = Math.round(by + roofPad + r * floorH + 5);
+        const hVal = hash2(bi * 17 + c, r * 29 + 3);
+        const litThreshold = Math.min(0.82, 0.66 + (districtIdx - 1) * 0.045);
+        const isLit = isCheckpoint ? (r >= floors - 2 || hVal > 0.60) : (hVal > litThreshold);
+        const color = COLOR_KEYS[(bi + r + c) % COLOR_KEYS.length];
+        const hasBalcony = (pal.style === 'panel' || pal.style === 'khrush') && ((r + c) % 3 === 1) && r < floors - 1;
+        let keyColor = null;
+        if (!isLit && !isCheckpoint && hash2(bi * 7 + r, c * 11 + 5) > 0.63) {
+          keyColor = keyCycle[w.keyIdx++ % keyCycle.length];
+        }
+        windows.push({
+          x: wx, y: wy, w: winW, h: winH,
+          lit: isLit,
+          color: isLit ? color : null,
+          scene: (bi * 5 + r * 3 + c) % 6,
+          keyColor,
+          hasBalcony,
+          darkCat: !isLit && !keyColor && hash2(bi + r * 5, c + 19) > 0.72,
+          darkCatLeft: hash2(bi * 7 + c, r * 13 + 3) > 0.5,
+          darkCatColor: Math.floor(hash2(bi * 3 + r, c * 17 + 5) * 6),
+          phase: hash2(wx, wy) * Math.PI * 2,
+          flash: 0,
+          touchedCool: 0,
+        });
+      }
+    }
+
+    if (windows.length > 0 && windows.every(win => !win.lit)) {
+      const pick = windows[0];
+      pick.lit = true;
+      pick.color = COLOR_KEYS[bi % 4];
+      pick.keyColor = null;
+    }
+
+    const antennas = [];
+    for (let a = 0; a < 1 + (bi % 3); a++) {
+      antennas.push({
+        ox: 20 + a * Math.floor((bw - 40) / Math.max(1, (bi % 3) + 1)),
+        h: 16 + Math.floor(hash2(bi, a) * 14),
+      });
+    }
+    const vents = [];
+    for (let v = 0; v < 2; v++) {
+      vents.push({ ox: 14 + v * (bw - 42), w: 12 + (v % 2) * 4, h: 6 + (bi % 2) * 3 });
+    }
+
+    const roofSign = isCheckpoint
+      ? `КВАРТАЛ ${districtIdx}`
+      : (archSpecial === 'cinema_october' ? 'ОКТЯБРЬ'
+        : (archSpecial === 'bntu_sail' ? 'БНТУ'
+          : (archSpecial === 'vitebsk_townhall' || archSpecial === 'brest_fortress' || archSpecial === 'gomel_palace' || archSpecial === 'grodno_tower' ? null
+            : (archSpecial === 'mogilev_theater' ? 'ТЕАТР' : (archSpecial === 'gates' ? 'МИНСК' : (archSpecial === 'corn' ? 'БССР' : (archSpecial === 'ship' ? 'МИР 1991'
+              : ((bi % 2 === 1 || bi % 3 === 0) ? ROOF_SIGNS[bi % ROOF_SIGNS.length] : null))))))));
+
+    const b = {
+      x: bx, y: by, w: bw, h: bh, depth,
+      floors, style: isCheckpoint ? 'tower' : pal.style,
+      archSpecial, stiltH,
+      roofType: isCheckpoint ? 'tower' : (archSpecial ? 'flat' : pal.roofType),
+      wall: archSpecial === 'gomel_palace' ? '#c9a65b' : (archSpecial === 'bntu_sail' ? '#cfdbe6' : (archSpecial === 'vitebsk_townhall' ? '#b8a07a' : (archSpecial === 'brest_fortress' ? '#4a525c'
+        : (archSpecial === 'grodno_tower' ? '#8c4b39' : (archSpecial === 'mogilev_theater' ? '#7a3130' : (archSpecial === 'corn' ? '#575f69' : (archSpecial === 'gates' ? '#635346' : (archSpecial === 'ship' ? '#495866' : (archSpecial === 'stilts' ? '#3a4a5c' : pal.wall))))))))),
+      side: archSpecial === 'gomel_palace' ? '#8c7238' : (archSpecial === 'bntu_sail' ? '#6f8194' : (archSpecial === 'vitebsk_townhall' ? '#736249' : (archSpecial === 'brest_fortress' ? '#2c3238'
+        : (archSpecial === 'grodno_tower' ? '#542a20' : (archSpecial === 'mogilev_theater' ? '#4d1c1d' : (archSpecial === 'corn' ? '#343b45' : (archSpecial === 'gates' ? '#3b3028' : (archSpecial === 'ship' ? '#2c3742' : (archSpecial === 'stilts' ? '#222d3b' : pal.side))))))))),
+      roofSign,
+      shopSign: (floors >= 3 && bi % 3 === 1 && !archSpecial) ? SHOP_SIGNS[bi % SHOP_SIGNS.length] : null,
+      streetSign: bi % 2 === 0 && !archSpecial ? STREET_SIGNS[bi % STREET_SIGNS.length] : null,
+      hasNoticeBoard: bi % 2 === 1 && !archSpecial,
+      hasBeacon: (floors >= 5 || isCheckpoint || archSpecial === 'stilts'),
+      hasFlag: bi % 2 === 0 || isCheckpoint,
+      flagPhase: bi * 1.3,
+      hasPlaque: pal.style === 'panel' || pal.style === 'stalinka' || isCheckpoint,
+      mosaic: hasSideMosaic ? { pattern: Math.floor(bi / 2) % 4 } : null,
+      isCheckpoint,
+      districtIdx,
+      windows,
+      antennas,
+      vents,
+    };
+    w.buildings.push(b);
+
+    // Courtyard props strictly inside gap (zero overlap!)
+    const gapStart = bx + bw + depth + 8;
+    const gapEnd = bx + bw + gap - 8;
+    const midX = Math.round((gapStart + gapEnd) / 2);
+
+    // Decide whether this courtyard gap hosts a rare Metro Entrance (no spruce/tree around metro!)
+    const isMetroGap = (bi % 3 === 2) && (bi >= 3 && hash2(bi * 23, 41) > 0.78);
+
+    w.props.push({ type: 'lamp', x: gapStart + 4 });
+    if (!isMetroGap) {
+      w.props.push({ type: 'winterTree', x: gapStart + 18, h: 42 + (bi % 3) * 10, seed: bi * 13 + 7 });
+    }
+
+    const kioskLabel = KIOSK_LABELS[bi % KIOSK_LABELS.length];
+    const hasKiosk = (bi % 3 !== 2);
+    if (hasKiosk) {
+      const kw = Math.max(46, kioskLabel.length * 5 + 6);
+      const kx = Math.round(midX - kw / 2 - 4);
+      // Every other kiosk starts unlit so the player can light it!
+      const startLit = (bi % 2 === 0);
+      w.props.push({
+        type: 'kiosk',
+        x: kx,
+        w: kw,
+        label: kioskLabel,
+        lit: startLit,
+        flash: 0,
+        catColor: bi % 2 === 0 ? '#e8732e' : '#f29346',
+      });
+      // Гвоздика — strictly to the LEFT of the «ЦВЕТЫ» kiosk!
+      if (kioskLabel === 'ЦВЕТЫ') {
+        w.relics.push({
+          id: 7, type: 'carnation',
+          x: kx - 10, y: GROUND_Y - 26,
+          collected: false, phase: bi * 1.1,
+        });
+      } else if (kioskLabel === 'ХЛЕБ' || kioskLabel === 'БУЛОЧНАЯ') {
+        // Рыжий Кот — strictly near «ХЛЕБ» or «БУЛОЧНАЯ» kiosk!
+        w.relics.push({
+          id: 2, type: 'cat',
+          x: Math.min(gapEnd - 6, kx + kw + 8), y: GROUND_Y - 28,
+          collected: false, phase: bi * 0.9,
+        });
+      }
+      // Spruce trees appear much less often (~1 in 3 courtyards)
+      if (bi % 3 === 0) {
+        const spruceX = Math.min(gapEnd - 4, kx + kw + 14);
+        const spruceLit = (bi % 6 === 0);
+        w.props.push({
+          type: 'spruce',
+          x: spruceX,
+          lit: spruceLit,
+          flash: 0,
+        });
+        // Мандарин — down low next to spruce trees!
+        w.relics.push({
+          id: 5, type: 'mandarin',
+          x: spruceX - 10, y: GROUND_Y - 22,
+          collected: false, phase: bi * 0.6,
+        });
+      }
+    } else if (isMetroGap) {
+      // Rare Soviet Metro Entrance («М») — open plaza, no spruce or tree!
+      w.props.push({ type: 'metro', x: midX - 24, w: 48 });
+    } else {
+      w.props.push({ type: 'garage', x: midX - 24, w: 48 });
+      if (bi % 4 === 1) {
+        const spruceX = gapEnd - 10;
+        w.props.push({
+          type: 'spruce',
+          x: spruceX,
+          lit: false,
+          flash: 0,
+        });
+        w.relics.push({
+          id: 5, type: 'mandarin',
+          x: spruceX - 10, y: GROUND_Y - 22,
+          collected: false, phase: bi * 0.8,
+        });
+      }
+    }
+
+    // Sagging power cable to previous building
+    if (w.lastBuilding) {
+      const prev = w.lastBuilding;
+      w.cables.push({
+        x1: prev.x + prev.w - 8,
+        y1: prev.y - 6,
+        x2: b.x + 12,
+        y2: b.y - 4,
+        sag: 12 + (bi % 3) * 6,
+      });
+    }
+
+    // Spawn airborne/rooftop Soviet relics:
+    // Спутник-1 (6) strictly ABOVE buildings; others cycle cleanly
+    if (bi >= 1 && bi % 2 === 1) {
+      const airPool = [0, 6, 1, 3, 4, 8]; // hammer, sputnik, cassette, dove, star, matryoshka
+      const rIdx = airPool[w.relicCycleIdx % airPool.length];
+      w.relicCycleIdx++;
+      const rType = RELIC_META[rIdx].id;
+      let ry;
+      if (rType === 'sputnik') {
+        ry = Math.max(24, by - 22); // Спутник-1 high above the roof!
+      } else if (rType === 'dove') {
+        ry = Math.max(36, by - 16);
+      } else if (rType === 'hammer') {
+        ry = Math.max(44, by - 20);
+      } else {
+        ry = 108 + (bi % 4) * 18;
+      }
+      w.relics.push({
+        id: rIdx,
+        type: rType,
+        x: bx + bw / 2,
+        y: ry,
+        collected: false,
+        phase: bi * 0.7,
+      });
+    }
+
+    // Checkpoint Red Star every 8 buildings
+    if (isCheckpoint) {
+      const sx = bx + Math.round(bw / 2);
+      const sy = Math.max(38, by - 16);
+      w.stars.push({ x: sx, y: sy, district: districtIdx, reached: false });
+      w.nextDistrictStarX = sx;
+    }
+
+    // Exact escalating hazard schedule:
+    // Districts 1-2: calm; District 3+: frost gust; District 5+: crow; District 7+: snowball!
+    if (districtIdx >= 3) {
+      const hazardKinds = ['gust'];
+      if (districtIdx >= 5) hazardKinds.push('crow');
+      if (districtIdx >= 7) hazardKinds.push('snowball');
+      const gustCount = districtIdx >= 6 ? 3 : (districtIdx >= 4 ? 2 : 1);
+      for (let g = 0; g < gustCount; g++) {
+        const kind = hazardKinds[(bi + g) % hazardKinds.length];
+        const baseX = bx + bw + 14 + g * Math.floor((gap - 12) / gustCount);
+        const baseY = 48 + Math.floor(hash2(bi * 11, g * 7 + 3) * (GROUND_Y - 94));
+        w.gusts.push({
+          kind,
+          x: baseX,
+          baseY,
+          y: baseY,
+          vy: 0,
+          falling: false,
+          amp: 18 + (bi % 3) * 8,
+          spd: 2.0 + (districtIdx - 1) * 0.28 + g * 0.45,
+          phase: hash2(bi, g + 17) * Math.PI * 2,
+          r: 10,
+          hitCool: 0,
+        });
+      }
+    }
+
+    w.lastBuilding = b;
+    w.nextX += bw + gap;
+  }
+
+  function ensureWorldAhead(w, targetX) {
+    while (w.nextX < targetX) {
+      generateNextBuilding(w);
+    }
+  }
+
+  function pruneWorldBehind(w, minX) {
+    w.buildings = w.buildings.filter(b => b.x + b.w + b.depth > minX);
+    w.props = w.props.filter(p => p.x + 80 > minX);
+    w.cables = w.cables.filter(c => Math.max(c.x1, c.x2) > minX);
+    w.relics = w.relics.filter(r => !r.collected && r.x > minX);
+    w.gusts = w.gusts.filter(g => g.x > minX);
+    w.stars = w.stars.filter(s => s.x > minX);
+    state.garlands = state.garlands.filter(g => Math.max(g.x1, g.x2) > minX);
+  }
+
+  // =========================================================================
+  // 5. GAME STATE & ENTITIES
+  // =========================================================================
+  const UPGRADE_DEFS = [
+    { id: 'magnet',  icon: '◎', name: 'МАГНИТ ТЕПЛА',  desc: 'Сильнее притягивает реликвии и расширяет охват окон' },
+    { id: 'spark',   icon: '◆', name: 'КРАСНАЯ ИСКРА', desc: '+1 искра жизни (до 3) и меньше расход тепла на окна' },
+    { id: 'garland', icon: '✦', name: 'ЯРКАЯ ГИРЛЯНДА',desc: '+25% очков за каждое зажжённое окно в цепочке' },
+    { id: 'warmth',  icon: '☀', name: 'ДОБРЫЙ СВЕТ',   desc: 'Медленнее остывание и сильнее заряд от светлых окон' },
+    { id: 'heart',   icon: '♥', name: 'ПУЛЬС СЕРДЦА',  desc: '+50% к бонусу «В самое сердце!» за цвет-ключ' },
+    { id: 'yard',    icon: '★', name: 'ИСКРА ДВОРА',   desc: '+50% очков и больше тепла за ёлочки и ларьки' },
+  ];
+
+  const state = {
+    mode: 'title', // 'title' | 'playing' | 'upgrade' | 'win' | 'lose'
+    time: 0,
+    paused: false,
+    introT: 0,
+    camX: 0,
+    score: 0,
+    bestScore: Number(localStorage.getItem('ogonek1991_best') || 0),
+    sparks: 3,
+    energy: 100,
+    combo: 0,
+    maxCombo: 0,
+    snakeMode: false,
+    snakeLen: 5,
+    maxSnakeLen: 5,
+    snakeSegs: [],
+    snakeColors: [],
+    snakeBest: Number(localStorage.getItem('ogonek1991_snake_best') || 0),
+    level: 1,
+    upgrades: { magnet: 0, spark: 0, garland: 0, warmth: 0, heart: 0, yard: 0 },
+    pendingChoices: [],
+    litCount: 0,
+    litPropsCount: 0,
+    relicsCount: 0,
+    relicFlags: [false, false, false, false, false],
+    district: 1,
+    shake: 0,
+    hitstop: 0,
+    flashColor: null,
+    flashAlpha: 0,
+    lastLitWin: null,
+    garlands: [], // {x1,y1,x2,y2,color}
+    popups: [],   // {x,y,text,color,life,maxLife,scale}
+    particles: [],
+    snow: [],
+    cars: [],
+    tram: { x: 180, dir: 1, speed: 17 },
+    sledKids: [
+      { t: 0.1, speed: 0.22 },
+      { t: 0.58, speed: 0.19 },
+    ],
+    flame: {
+      x: 196,
+      y: 120,
+      targetY: 120,
+      vy: 0,
+      color: 'yellow',
+      trail: [],
+      invuln: 0,
+      slowTimer: 0,
+    },
+  };
+
+  // Input handling (Mouse, Touch, Keyboard)
+  const input = { up: false, down: false, pointerActive: false, pointerY: 120 };
+
+  function updatePointer(clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const norm = (clientY - rect.top) / rect.height;
+    input.pointerY = Math.max(24, Math.min(GROUND_Y - 14, norm * H));
+    input.pointerActive = true;
+  }
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (state.mode === 'playing') updatePointer(e.clientY);
+  });
+  canvas.addEventListener('pointerdown', (e) => {
+    sound.unlock();
+    if (state.mode === 'playing') updatePointer(e.clientY);
+  });
+  canvas.addEventListener('touchmove', (e) => {
+    if (state.mode === 'playing' && e.touches[0]) {
+      e.preventDefault();
+      updatePointer(e.touches[0].clientY);
+    }
+  }, { passive: false });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') { input.up = true; input.pointerActive = false; }
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') { input.down = true; input.pointerActive = false; }
+    if ((e.code === 'KeyP' || e.code === 'Escape') && state.mode === 'playing') {
+      togglePause();
+      return;
+    }
+    if (state.mode === 'upgrade') {
+      if (e.code === 'Digit1' && state.pendingChoices[0]) applyUpgrade(state.pendingChoices[0].id);
+      if (e.code === 'Digit2' && state.pendingChoices[1]) applyUpgrade(state.pendingChoices[1].id);
+      if (e.code === 'Digit3' && state.pendingChoices[2]) applyUpgrade(state.pendingChoices[2].id);
+      return;
+    }
+    if (e.code === 'Space' || e.code === 'Enter') {
+      if (state.mode !== 'playing') {
+        e.preventDefault();
+        startGame();
+      }
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') input.up = false;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') input.down = false;
+  });
+
+  // UI elements
+  const hud = document.getElementById('hud');
+  const energyFill = document.getElementById('energyFill');
+  const colorChip = document.getElementById('colorChip');
+  const comboBox = document.getElementById('comboBox');
+  const comboVal = document.getElementById('comboVal');
+  const snakeBox = document.getElementById('snakeBox');
+  const snakeLenVal = document.getElementById('snakeLenVal');
+  const levelVal = document.getElementById('levelVal');
+  const scoreVal = document.getElementById('scoreVal');
+  const sparksHud = document.getElementById('sparksHud');
+  const relicCountVal = document.getElementById('relicCountVal');
+  const districtVal = document.getElementById('districtVal');
+  const titleOverlay = document.getElementById('titleOverlay');
+  const titleBest = document.getElementById('titleBest');
+  const endOverlay = document.getElementById('endOverlay');
+  const upgradeOverlay = document.getElementById('upgradeOverlay');
+  const upgradeGrid = document.getElementById('upgradeGrid');
+  const pauseOverlay = document.getElementById('pauseOverlay');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const calmBar = document.getElementById('calmBar');
+  const muteBtn = document.getElementById('muteBtn');
+
+  function startCalmMode() {
+    sound.unlock();
+    sound.startMusic(true);
+    resetGame();
+    state.mode = 'calm';
+    state.paused = false;
+    titleOverlay.classList.add('hidden');
+    endOverlay.classList.add('hidden');
+    hud.classList.add('hidden');
+    pauseOverlay.classList.add('hidden');
+    upgradeOverlay.classList.add('hidden');
+    calmBar.classList.remove('hidden');
+  }
+  document.getElementById('startCalmBtn').addEventListener('click', () => startCalmMode());
+  document.getElementById('calmNextTrackBtn').addEventListener('click', () => {
+    sound.unlock();
+    sound.startMusic(true);
+  });
+  document.getElementById('calmExitBtn').addEventListener('click', () => {
+    calmBar.classList.add('hidden');
+    titleOverlay.classList.remove('hidden');
+    state.mode = 'title';
+  });
+
+  function togglePause() {
+    if (state.mode !== 'playing') return;
+    state.paused = !state.paused;
+    pauseOverlay.classList.toggle('hidden', !state.paused);
+    pauseBtn.textContent = state.paused ? '▶' : '⏸';
+  }
+  pauseBtn.addEventListener('click', () => togglePause());
+  document.getElementById('resumeBtn').addEventListener('click', () => togglePause());
+  document.getElementById('pauseMenuBtn').addEventListener('click', () => {
+    state.paused = false;
+    pauseOverlay.classList.add('hidden');
+    hud.classList.add('hidden');
+    titleOverlay.classList.remove('hidden');
+    state.mode = 'title';
+  });
+
+  if (state.bestScore > 0) {
+    titleBest.style.display = 'inline-block';
+    titleBest.textContent = `РЕКОРД: ${state.bestScore}`;
+  }
+
+  document.getElementById('startBtn').addEventListener('click', () => startGame(false));
+  document.getElementById('restartBtn').addEventListener('click', () => startGame(false));
+  document.getElementById('startSnakeBtn').addEventListener('click', () => startGame(true));
+  document.getElementById('endSnakeBtn').addEventListener('click', () => startGame(true));
+  muteBtn.addEventListener('click', () => {
+    sound.unlock();
+    const m = sound.toggleMute();
+    muteBtn.textContent = m ? '×' : '♪';
+    muteBtn.style.opacity = m ? '0.55' : '1';
+  });
+
+  function initAtmosphere() {
+    state.snow = [];
+    for (let i = 0; i < 82; i++) {
+      state.snow.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vy: 11 + Math.random() * 19,
+        sway: Math.random() * Math.PI * 2,
+        amp: 6 + Math.random() * 10,
+        size: i % 5 === 0 ? 2 : 1,
+        layer: i % 3 === 0 ? 1 : 0,
+      });
+    }
+    state.cars = [
+      { kind: 'solo',   x: 40,  dir: 1,  speed: 12, coat: '#733834', hat: '#3d2820', scarf: '#d9a441', y: GROUND_Y + 9,  phase: 0.4, bag: true },
+      { kind: 'couple', x: 165, dir: -1, speed: 10, coat: '#2e4a5e', hat: '#5e3836', scarf: '#e65a5a', y: GROUND_Y + 13, phase: 1.7, coat2: '#6b4252', hat2: '#c9a66b' },
+      { kind: 'sled',   x: 295, dir: 1,  speed: 13, coat: '#3c523e', hat: '#263329', scarf: '#ffd466', y: GROUND_Y + 10, phase: 2.5 },
+      { kind: 'dog',    x: 425, dir: -1, speed: 14, coat: '#543c4a', hat: '#8f5238', scarf: '#4ee3cf', y: GROUND_Y + 15, phase: 3.1 },
+      { kind: 'solo',   x: 560, dir: 1,  speed: 11, coat: '#464d6b', hat: '#292c3b', scarf: '#e67e55', y: GROUND_Y + 8,  phase: 4.0, bag: false },
+      { kind: 'couple', x: 695, dir: -1, speed: 10, coat: '#5e4532', hat: '#3b2c20', scarf: '#ffd466', y: GROUND_Y + 12, phase: 5.2, coat2: '#355259', hat2: '#d96f73' },
+    ];
+  }
+
+  function resetGame() {
+    world = createWorld();
+    state.camX = 0;
+    state.score = 0;
+    state.sparks = 3;
+    state.energy = 100;
+    state.combo = 0;
+    state.maxCombo = 0;
+    state.snakeLen = 5;
+    state.maxSnakeLen = 5;
+    state.snakeSegs = [];
+    state.snakeColors = ['yellow', 'yellow', 'yellow', 'yellow', 'yellow'];
+    state.level = 1;
+    state.upgrades = { magnet: 0, spark: 0, garland: 0, warmth: 0, heart: 0, yard: 0 };
+    state.pendingChoices = [];
+    state.litCount = 0;
+    state.litPropsCount = 0;
+    state.relicsCount = 0;
+    state.relicFlags = new Array(RELIC_META.length).fill(false);
+    state.district = 1;
+    state.shake = 0;
+    state.hitstop = 0;
+    state.flashColor = null;
+    state.flashAlpha = 0;
+    state.lastLitWin = null;
+    state.garlands = [];
+    state.popups = [];
+    state.particles = [];
+    state.flame.x = 196;
+    state.flame.y = 128;
+    state.flame.targetY = 128;
+    state.flame.vy = 0;
+    state.flame.color = 'yellow';
+    state.flame.trail = [];
+    state.flame.invuln = 0;
+    state.flame.slowTimer = 0;
+    input.pointerY = 128;
+    syncHUD();
+  }
+
+  function startGame(snakeMode = false) {
+    sound.unlock();
+    state.snakeMode = !!snakeMode;
+    state.paused = false;
+    pauseOverlay.classList.add('hidden');
+    pauseBtn.textContent = '⏸';
+    sound.startMusic(true);
+    resetGame();
+    // Smooth cinematic arrival: flame gently descends from the starry night sky!
+    state.introT = 0;
+    state.flame.x = 112;
+    state.flame.y = -18;
+    state.flame.targetY = 128;
+    state.flame.vy = 0;
+    state.mode = 'intro';
+    sound.playCharge('yellow');
+    titleOverlay.classList.add('hidden');
+    endOverlay.classList.add('hidden');
+    upgradeOverlay.classList.add('hidden');
+    hud.classList.remove('hidden');
+  }
+
+  function openUpgradeOverlay(districtNum) {
+    state.mode = 'upgrade';
+    const pool = [...UPGRADE_DEFS];
+    // Shuffle & pick 3 distinct upgrades
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    state.pendingChoices = pool.slice(0, 3);
+    document.getElementById('upgStamp').textContent = `КВАРТАЛ ${districtNum} · ПРОКАЧКА`;
+    upgradeGrid.innerHTML = '';
+    state.pendingChoices.forEach((u, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'upg-card';
+      const nextLv = (state.upgrades[u.id] || 0) + 1;
+      btn.innerHTML = `
+        <div class="upg-key">[${idx + 1}]</div>
+        <div class="upg-icon">${u.icon}</div>
+        <div class="upg-name">${u.name}</div>
+        <div class="upg-desc">${u.desc}</div>
+        <div class="upg-lv">УР. ${nextLv}</div>
+      `;
+      btn.addEventListener('click', () => applyUpgrade(u.id));
+      upgradeGrid.appendChild(btn);
+    });
+    upgradeOverlay.classList.remove('hidden');
+  }
+
+  function applyUpgrade(id) {
+    state.upgrades[id] = (state.upgrades[id] || 0) + 1;
+    state.level++;
+    if (id === 'spark') {
+      state.sparks = Math.min(3, state.sparks + 1);
+    }
+    state.energy = 100;
+    state.flashColor = '255,212,102';
+    state.flashAlpha = 0.22;
+    sound.playRelic();
+    spawnBurst(state.camX + state.flame.x, state.flame.y, '#ffd466', 24, 72);
+    const meta = UPGRADE_DEFS.find(u => u.id === id);
+    if (meta) spawnPopup(state.camX + state.flame.x, state.flame.y - 14, `${meta.name} +1`, '#ffe696', 1);
+    upgradeOverlay.classList.add('hidden');
+    state.mode = 'playing';
+    syncHUD();
+  }
+
+  function showEndCard(isWin) {
+    state.mode = isWin ? 'win' : 'lose';
+    hud.classList.add('hidden');
+    upgradeOverlay.classList.add('hidden');
+
+    let isNewRecord = false;
+    if (state.score > state.bestScore) {
+      state.bestScore = state.score;
+      localStorage.setItem('ogonek1991_best', String(state.bestScore));
+      isNewRecord = true;
+      titleBest.style.display = 'inline-block';
+      titleBest.textContent = `РЕКОРД: ${state.bestScore}`;
+    }
+
+    if (state.snakeMode) {
+      if (state.score > state.snakeBest) {
+        state.snakeBest = state.score;
+        localStorage.setItem('ogonek1991_snake_best', String(state.snakeBest));
+      }
+      document.getElementById('endStamp').textContent = `ЗМЕЙКА · КВАРТАЛ ${state.district}`;
+      document.getElementById('endTitle').textContent = 'ХВОСТ ПОГАС';
+      document.getElementById('endSubtitle').textContent = `МАКС. ХВОСТ: ${state.maxSnakeLen} · РЕКОРД: ${state.snakeBest}`;
+    } else {
+      document.getElementById('endStamp').textContent = isNewRecord
+        ? `НОВЫЙ РЕКОРД · КВАРТАЛ ${state.district}`
+        : `ОТКРЫТКА · КВАРТАЛ ${state.district}`;
+      document.getElementById('endTitle').textContent = 'ИСКРА УГАСЛА';
+      document.getElementById('endSubtitle').textContent = `УРОВЕНЬ ${state.level} · РЕКОРД: ${state.bestScore}`;
+    }
+    document.getElementById('statScore').textContent = state.score;
+    document.getElementById('statLit').textContent = state.litCount;
+    document.getElementById('statGarland').textContent = state.maxCombo;
+    document.getElementById('statExtra').textContent = `${state.district} · ${state.litPropsCount}`;
+
+    const summary = document.getElementById('relicSummary');
+    summary.innerHTML = '';
+    RELIC_META.forEach((m, idx) => {
+      const span = document.createElement('span');
+      span.className = 'relic-badge' + (state.relicFlags[idx] ? ' collected' : '');
+      span.textContent = (state.relicFlags[idx] ? '★ ' : '· ') + m.label;
+      summary.appendChild(span);
+    });
+
+    endOverlay.classList.remove('hidden');
+  }
+
+  function syncHUD() {
+    const col = COLORS[state.flame.color];
+    energyFill.style.width = `${Math.max(0, Math.min(100, state.energy))}%`;
+    energyFill.style.backgroundColor = col.hex;
+    colorChip.style.backgroundColor = col.hex;
+    colorChip.style.color = col.hex;
+    scoreVal.textContent = state.score;
+    relicCountVal.textContent = state.relicsCount;
+    districtVal.textContent = state.district;
+    levelVal.textContent = state.level;
+
+    const dots = sparksHud.children;
+    for (let i = 0; i < 3; i++) {
+      dots[i].classList.toggle('lost', i >= state.sparks);
+    }
+
+    if (state.combo >= 2) {
+      comboBox.style.display = 'flex';
+      comboVal.textContent = state.combo;
+    } else {
+      comboBox.style.display = 'none';
+    }
+    if (state.snakeMode) {
+      snakeBox.style.display = 'flex';
+      snakeLenVal.textContent = state.snakeLen;
+    } else {
+      snakeBox.style.display = 'none';
+    }
+  }
+
+  function spawnPopup(wx, wy, text, color, scale = 1) {
+    state.popups.push({
+      x: wx, y: wy, text, color, scale,
+      life: 0, maxLife: scale > 1 ? 1.35 : 0.95,
+    });
+  }
+
+  function spawnBurst(wx, wy, colorHex, count = 14, speed = 55) {
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const spd = speed * (0.45 + Math.random() * 0.75);
+      state.particles.push({
+        x: wx, y: wy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 12,
+        life: 0,
+        maxLife: 0.35 + Math.random() * 0.45,
+        color: i % 3 === 0 ? '#fff6d6' : colorHex,
+        size: Math.random() > 0.45 ? 2 : 1,
+      });
+    }
+  }
+
+  // =========================================================================
+  // 6. UPDATE SIMULATION
+  // =========================================================================
+  function update(dt) {
+    if (state.paused) return;
+    state.time += dt;
+
+    // Gentle snow drift always alive (even on title & postcard)
+    for (const f of state.snow) {
+      f.y += f.vy * dt;
+      f.x -= (f.layer === 1 ? 18 : 10) * dt + Math.sin(state.time * 1.1 + f.sway) * f.amp * dt * 0.45;
+      if (f.y > H + 4) { f.y = -4; f.x = Math.random() * (W + 40); }
+      if (f.x < -6) { f.x = W + 4; }
+    }
+
+    // Background red tram gliding
+    state.tram.x += state.tram.speed * state.tram.dir * dt;
+    if (state.tram.x > W + 140) state.tram.dir = -1;
+    if (state.tram.x < -140) state.tram.dir = 1;
+
+    // Sledding kids on snow hill
+    for (const k of state.sledKids) {
+      k.t += k.speed * dt;
+      if (k.t > 1.25) k.t = -0.1;
+    }
+
+    // Strolling courtyard residents — evenly spaced wrap so they NEVER bunch up!
+    for (const wkr of state.cars) {
+      wkr.x += wkr.speed * wkr.dir * dt;
+      if (wkr.x - state.camX < -55) {
+        let maxX = state.camX + W;
+        for (const o of state.cars) { if (o !== wkr && o.x > maxX) maxX = o.x; }
+        wkr.x = maxX + 105 + Math.random() * 45;
+      } else if (wkr.x - state.camX > W + 240) {
+        let minX = state.camX - 40;
+        for (const o of state.cars) { if (o !== wkr && o.x < minX) minX = o.x; }
+        wkr.x = minX - 105 - Math.random() * 45;
+      }
+    }
+
+    // Decay screen shake & flash
+    state.shake = Math.max(0, state.shake - dt * 18);
+    state.flashAlpha = Math.max(0, state.flashAlpha - dt * 1.9);
+
+    if (state.hitstop > 0) {
+      state.hitstop -= dt;
+      return;
+    }
+
+    // Update particles & popups
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.life += dt;
+      if (p.life >= p.maxLife) { state.particles.splice(i, 1); continue; }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 28 * dt;
+    }
+    for (let i = state.popups.length - 1; i >= 0; i--) {
+      const p = state.popups[i];
+      p.life += dt;
+      p.y -= 18 * dt;
+      if (p.life >= p.maxLife) state.popups.splice(i, 1);
+    }
+
+    // Idle camera drift on Title Screen
+    if (state.mode === 'title') {
+      state.camX = 120 + Math.sin(state.time * 0.10) * 110;
+      const f = state.flame;
+      f.y = 122 + Math.sin(state.time * 1.8) * 10;
+      return;
+    }
+
+    // Peaceful Contemplative Mode: slow endless glide past Soviet yards with music & no flame!
+    if (state.mode === 'calm') {
+      state.camX += 28 * dt;
+      ensureWorldAhead(world, state.camX + W + 420);
+      pruneWorldBehind(world, state.camX - 320);
+      return;
+    }
+
+    // Cinematic intro: flame swoops gently down from the night sky before play begins!
+    if (state.mode === 'intro') {
+      state.introT = Math.min(1, state.introT + dt / 1.75);
+      const ease = 1 - Math.pow(1 - state.introT, 3);
+      const f = state.flame;
+      f.x = 112 + (196 - 112) * ease;
+      f.y = -18 + (128 + 18) * ease - Math.sin(ease * Math.PI) * 18;
+      // Camera softly accelerates into the winter courtyard
+      state.camX += (78 * ease * ease) * dt;
+      f.trail.push({ x: state.camX + f.x, y: f.y, c: f.color, life: 0 });
+      if (f.trail.length > 22) f.trail.shift();
+      if (Math.random() < 0.65) {
+        state.particles.push({
+          x: state.camX + f.x - 2,
+          y: f.y + (Math.random() - 0.5) * 4,
+          vx: -18 - Math.random() * 18,
+          vy: -14 + Math.random() * 14,
+          life: 0,
+          maxLife: 0.45 + Math.random() * 0.3,
+          color: Math.random() > 0.35 ? '#ffd466' : '#fff6d6',
+          size: Math.random() > 0.5 ? 2 : 1,
+        });
+      }
+      if (state.introT >= 1) {
+        f.x = 196;
+        f.y = 128;
+        f.targetY = 128;
+        f.vy = 0;
+        input.pointerY = 128;
+        state.mode = 'playing';
+        spawnBurst(state.camX + f.x, f.y, '#ffd466', 14, 48);
+        sound.playLightWindow(3);
+      }
+      return;
+    }
+
+    if (state.mode !== 'playing') return;
+
+    // Auto-scroll speed scales sharply with district (slowed while chilled by a snowball!)
+    const f = state.flame;
+    if (f.slowTimer > 0) f.slowTimer = Math.max(0, f.slowTimer - dt);
+    const slowMult = f.slowTimer > 0 ? 0.58 : 1;
+    const scrollSpeed = Math.min(138, 78 + (state.district - 1) * 7.5) * slowMult;
+    state.camX += scrollSpeed * dt;
+
+    // Stream endless district ahead & prune far behind
+    ensureWorldAhead(world, state.camX + W + 420);
+    pruneWorldBehind(world, state.camX - 320);
+
+    // Flame physics: smooth vertical spring + breathing bob
+    if (f.invuln > 0) f.invuln -= dt;
+
+    if (input.pointerActive) {
+      f.targetY = input.pointerY;
+    } else {
+      const move = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+      f.targetY = Math.max(24, Math.min(GROUND_Y - 14, f.targetY + move * 145 * slowMult * dt));
+    }
+
+    const breath = Math.sin(state.time * 3.4) * 1.6;
+    const dy = (f.targetY + breath) - f.y;
+    f.vy += dy * 28 * slowMult * dt;
+    f.vy *= Math.pow(0.06, dt);
+    f.y += f.vy * dt;
+    f.y = Math.max(20, Math.min(GROUND_Y - 12, f.y));
+
+    const flameWX = state.camX + f.x;
+    const flameWY = f.y;
+
+    // Trail & headwind embers (plus Snake Mode growing beaded world-space tail!)
+    f.trail.push({ x: flameWX, y: flameWY, c: f.color, life: 0 });
+    if (f.trail.length > 18) f.trail.shift();
+    for (const t of f.trail) t.life += dt;
+
+    if (state.snakeMode) {
+      const segs = state.snakeSegs;
+      const last = segs.length > 0 ? segs[segs.length - 1] : null;
+      if (!last || Math.hypot(flameWX - last.x, flameWY - last.y) >= 4.5) {
+        segs.push({ x: flameWX, y: flameWY, c: f.color });
+        while (segs.length > state.snakeLen) segs.shift();
+      }
+    }
+
+    if (Math.random() < 0.45) {
+      state.particles.push({
+        x: flameWX - 2,
+        y: flameWY + (Math.random() - 0.5) * 4,
+        vx: -28 - Math.random() * 24,
+        vy: -8 + (Math.random() - 0.5) * 20,
+        life: 0,
+        maxLife: 0.35 + Math.random() * 0.25,
+        color: Math.random() > 0.35 ? COLORS[f.color].hex : '#fff3b8',
+        size: 1,
+      });
+    }
+
+    // Stronger escalating winter cold drain (slowed by «Добрый свет» upgrade)
+    const baseDrain = 7.5 + (state.district - 1) * 1.8;
+    const drainMult = Math.max(0.45, 1 - state.upgrades.warmth * 0.16);
+    state.energy = Math.max(0, state.energy - dt * baseDrain * drainMult);
+
+    // If warmth hits 0 from cold, lose 1 spark!
+    if (state.energy <= 0 && f.invuln <= 0) {
+      state.sparks--;
+      state.combo = 0;
+      state.lastLitWin = null;
+      f.invuln = 1.4;
+      state.shake = 4.5;
+      sound.playHurt();
+      spawnPopup(flameWX, flameWY - 10, 'ОСТЫЛ!', '#8ce8ff', 1);
+      spawnBurst(flameWX, flameWY, '#8ce8ff', 14, 52);
+      if (state.sparks <= 0) {
+        syncHUD();
+        showEndCard(false);
+        return;
+      }
+      state.energy = 52;
+    }
+
+    // Update & collide with varied winter hazards (gust / crow / icicle / snowball)
+    for (const g of world.gusts) {
+      if (g.kind === 'crow') {
+        g.x -= (36 + (state.district - 1) * 5) * dt;
+        g.y = g.baseY + Math.sin(state.time * 4.6 + g.phase) * 12;
+      } else if (g.kind === 'snowball') {
+        g.x -= (48 + (state.district - 1) * 6) * dt;
+        g.y = g.baseY + Math.abs(Math.sin(state.time * 2.5 + g.phase)) * -24;
+      } else {
+        g.y = g.baseY + Math.sin(state.time * g.spd + g.phase) * g.amp;
+      }
+
+      if (g.hitCool > 0) g.hitCool -= dt;
+      const d = Math.hypot(flameWX - g.x, flameWY - g.y);
+      if (d < g.r + 6 && f.invuln <= 0 && g.hitCool <= 0) {
+        g.hitCool = 0.85;
+        const dmg = g.kind === 'crow' ? 36 : (g.kind === 'snowball' ? 34 : 38);
+        const lbl = g.kind === 'crow' ? 'ВОРОНА!' : (g.kind === 'snowball' ? 'СНЕЖОК! ЗАМЕДЛЕН' : 'СТУЖА!');
+        const col = g.kind === 'crow' ? '#9cb6d4' : '#8ce8ff';
+        if (g.kind === 'snowball') {
+          f.slowTimer = 2.6;
+        }
+        state.energy = Math.max(0, state.energy - dmg);
+        state.combo = 0;
+        state.lastLitWin = null;
+        state.shake = 4.0;
+        sound.playHurt();
+        spawnBurst(g.x, g.y, col, 14, 54);
+        spawnPopup(flameWX, flameWY - 10, `${lbl} -${dmg}`, col, 1);
+        if (state.energy <= 0) {
+          state.sparks--;
+          f.invuln = 1.4;
+          if (state.sparks <= 0) {
+            syncHUD();
+            showEndCard(false);
+            return;
+          }
+          state.energy = 50;
+        }
+      }
+    }
+
+    // Collisions with Windows (reach grows with «Магнит тепла»)
+    const reachPad = 6 + state.upgrades.magnet * 3;
+    const lightCost = Math.max(6, 18 - state.upgrades.spark * 3);
+    const chargeGain = 36 + state.upgrades.warmth * 12;
+    const garlandMult = 1 + state.upgrades.garland * 0.25;
+    const heartMult = 1 + state.upgrades.heart * 0.5;
+    const yardMult = 1 + state.upgrades.yard * 0.5;
+
+    for (const b of world.buildings) {
+      if (b.x > flameWX + 40 + reachPad || b.x + b.w < flameWX - 40 - reachPad) continue;
+      for (const win of b.windows) {
+        if (win.flash > 0) win.flash = Math.max(0, win.flash - dt * 3);
+        const hitX = flameWX > win.x - reachPad && flameWX < win.x + win.w + reachPad;
+        const hitY = flameWY > win.y - reachPad && flameWY < win.y + win.h + reachPad;
+        if (!hitX || !hitY) continue;
+
+        if (win.lit) {
+          // Always adopt the lit window's mood color immediately on contact!
+          if (win.color && COLORS[win.color]) {
+            f.color = win.color;
+          }
+          if (win.touchedCool > 0) continue;
+          win.touchedCool = 0.6;
+          state.energy = Math.min(100, state.energy + chargeGain);
+          state.score += 25;
+          win.flash = 1;
+          sound.playCharge(f.color);
+          spawnBurst(win.x + win.w / 2, win.y + win.h / 2, COLORS[f.color].hex, 8, 36);
+          spawnPopup(win.x + win.w / 2, win.y - 4, '+25', COLORS[f.color].soft, 1);
+        } else {
+          if (state.energy >= Math.min(14, lightCost)) {
+            win.lit = true;
+            win.color = f.color;
+            win.flash = 1;
+            state.litCount++;
+            state.combo++;
+            if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+            if (state.snakeMode) {
+              state.snakeLen += 1;
+              state.snakeColors.push(f.color);
+              if (state.snakeLen > state.maxSnakeLen) state.maxSnakeLen = state.snakeLen;
+            }
+
+            if (state.lastLitWin) {
+              state.garlands.push({
+                x1: state.lastLitWin.x + state.lastLitWin.w / 2,
+                y1: state.lastLitWin.y + state.lastLitWin.h / 2,
+                x2: win.x + win.w / 2,
+                y2: win.y + win.h / 2,
+                color: COLORS[f.color].hex,
+              });
+            }
+            state.lastLitWin = win;
+
+            const isHeart = win.keyColor && win.keyColor === f.color;
+            if (isHeart) {
+              if (state.snakeMode) {
+                state.snakeLen += 2;
+                state.snakeColors.push(f.color, f.color);
+                if (state.snakeLen > state.maxSnakeLen) state.maxSnakeLen = state.snakeLen;
+              }
+              const pts = Math.round(250 * Math.min(8, state.combo) * garlandMult * heartMult);
+              state.score += pts;
+              state.energy = 100;
+              state.flashColor = COLORS[f.color].glow;
+              state.flashAlpha = 0.22;
+              state.shake = 2.5;
+              sound.playHeartBonus();
+              spawnBurst(win.x + win.w / 2, win.y + win.h / 2, COLORS[f.color].hex, 22, 76);
+              spawnPopup(win.x + win.w / 2, win.y - 10, 'В САМОЕ СЕРДЦЕ!', COLORS[f.color].soft, 1);
+              spawnPopup(win.x + win.w / 2, win.y + 4, `+${pts}`, '#ffd466', 1);
+            } else {
+              const wrongKeyPenalty = (win.keyColor && win.keyColor !== f.color) ? 8 : 0;
+              state.energy = Math.max(0, state.energy - lightCost - wrongKeyPenalty);
+              const pts = Math.round(100 * Math.min(8, state.combo) * garlandMult);
+              state.score += pts;
+              sound.playLightWindow(state.combo);
+              spawnBurst(win.x + win.w / 2, win.y + win.h / 2, COLORS[f.color].hex, 12, 48);
+              const lbl = wrongKeyPenalty > 0 ? `+${pts} (ЧУЖОЙ)` : (state.combo >= 2 ? `+${pts} ×${state.combo}` : `+${pts}`);
+              spawnPopup(win.x + win.w / 2, win.y - 4, lbl, wrongKeyPenalty > 0 ? '#ffb3ba' : '#fff2c2', 1);
+            }
+          } else if (f.invuln <= 0) {
+            // No energy -> lose 1 spark (life)
+            state.sparks--;
+            state.combo = 0;
+            state.lastLitWin = null;
+            f.invuln = 1.4;
+            state.shake = 4;
+            sound.playHurt();
+            spawnPopup(flameWX, flameWY - 10, 'ИСКРА!', '#ff7d85', 1);
+            spawnBurst(flameWX, flameWY, '#ff4d5a', 14, 52);
+            if (state.sparks <= 0) {
+              syncHUD();
+              showEndCard(false);
+              return;
+            }
+            // Restore emergency warmth so player can recover
+            state.energy = 60;
+          }
+        }
+      }
+      for (const win of b.windows) {
+        if (win.touchedCool > 0) win.touchedCool -= dt;
+      }
+    }
+
+    // Interactive courtyard props: unlit spruce trees & unlit kiosks!
+    for (const p of world.props) {
+      if (p.flash > 0) p.flash = Math.max(0, p.flash - dt * 2.8);
+      if (p.type === 'kiosk' && !p.lit) {
+        const hitX = flameWX > p.x - 10 && flameWX < p.x + p.w + 10;
+        const hitY = flameWY > GROUND_Y - 46 && flameWY < GROUND_Y + 4;
+        if (hitX && hitY) {
+          p.lit = true;
+          p.flash = 1;
+          state.litPropsCount++;
+          state.combo++;
+          if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+          const pts = Math.round(180 * Math.min(8, state.combo) * yardMult);
+          state.score += pts;
+          state.energy = Math.min(100, state.energy + 28 + state.upgrades.yard * 10);
+          sound.playHeartBonus();
+          spawnBurst(p.x + p.w / 2, GROUND_Y - 22, '#ffd466', 18, 56);
+          spawnPopup(p.x + p.w / 2, GROUND_Y - 48, `ЛАРЁК! +${pts}`, '#ffe599', 1);
+          if (state.lastLitWin) {
+            state.garlands.push({
+              x1: state.lastLitWin.x + state.lastLitWin.w / 2,
+              y1: state.lastLitWin.y + state.lastLitWin.h / 2,
+              x2: p.x + p.w / 2,
+              y2: GROUND_Y - 24,
+              color: '#ffd466',
+            });
+          }
+          state.lastLitWin = { x: p.x, y: GROUND_Y - 34, w: p.w, h: 20 };
+        }
+      } else if (p.type === 'spruce' && !p.lit) {
+        const hitX = flameWX > p.x - 16 && flameWX < p.x + 16;
+        const hitY = flameWY > GROUND_Y - 42 && flameWY < GROUND_Y + 4;
+        if (hitX && hitY) {
+          p.lit = true;
+          p.flash = 1;
+          state.litPropsCount++;
+          state.combo++;
+          if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+          const pts = Math.round(120 * Math.min(8, state.combo) * yardMult);
+          state.score += pts;
+          state.energy = Math.min(100, state.energy + 18 + state.upgrades.yard * 8);
+          sound.playLightWindow(state.combo + 1);
+          spawnBurst(p.x, GROUND_Y - 20, '#4ee3cf', 16, 50);
+          spawnPopup(p.x, GROUND_Y - 44, `ЁЛОЧКА! +${pts}`, '#b8fff6', 1);
+        }
+      }
+    }
+
+    // Relics (magnetic pull + collection)
+    for (const r of world.relics) {
+      if (r.collected) continue;
+      const dx = flameWX - r.x;
+      const dy = flameWY - r.y;
+      const dist = Math.hypot(dx, dy);
+      const magRange = 46 + state.upgrades.magnet * 18;
+      if (dist < magRange && dist > 1) {
+        // Gentle magnetic pull (boosted by «Магнит тепла»)
+        const pull = (1 - dist / magRange) * (140 + state.upgrades.magnet * 35) * dt;
+        r.x += (dx / dist) * pull;
+        r.y += (dy / dist) * pull;
+      }
+      if (dist < 15) {
+        r.collected = true;
+        state.relicsCount++;
+        if (state.snakeMode) {
+          state.snakeLen += 2;
+          state.snakeColors.push(f.color, f.color);
+          if (state.snakeLen > state.maxSnakeLen) state.maxSnakeLen = state.snakeLen;
+        }
+        const safeIdx = (typeof r.id === 'number' && r.id >= 0 && r.id < RELIC_META.length) ? r.id : 0;
+        state.relicFlags[safeIdx] = true;
+        state.score += 300;
+        state.energy = Math.min(100, state.energy + 30);
+        sound.playRelic();
+        spawnBurst(r.x, r.y, '#ffd466', 20, 62);
+        spawnPopup(r.x, r.y - 10, RELIC_META[safeIdx].label, '#ffe696', 1);
+      }
+    }
+
+    // District Checkpoint Red Stars — UPGRADE ONLY if player actually hits the Big Red Star!
+    for (const st of world.stars) {
+      if (st.reached) continue;
+      // Still advance district difficulty when passing the checkpoint tower
+      if (flameWX > st.x + 28 && state.district < st.district) {
+        state.district = st.district;
+      }
+      const distToStar = Math.hypot(flameWX - st.x, flameWY - st.y);
+      if (distToStar < 24) {
+        st.reached = true;
+        state.district = st.district;
+        world.prevDistrictStarX = st.x;
+        state.score += 500;
+        state.energy = 100;
+        state.flashColor = '255,190,110';
+        state.flashAlpha = 0.16;
+        sound.playWin();
+        spawnBurst(st.x, st.y, '#ff4d5a', 28, 86);
+        spawnBurst(st.x, st.y, '#ffd466', 22, 60);
+        spawnPopup(st.x, st.y - 16, `КВАРТАЛ ${st.district}! +500`, '#ffd466', 1);
+        syncHUD();
+        openUpgradeOverlay(st.district);
+        return;
+      }
+    }
+
+    syncHUD();
+  }
+
+  // =========================================================================
+  // 7. RENDERING PIPELINE (STRICT PIXEL ART)
+  // =========================================================================
+  function render() {
+    ctx.save();
+    if (state.shake > 0.2) {
+      const ox = Math.round((Math.random() - 0.5) * state.shake * 2);
+      const oy = Math.round((Math.random() - 0.5) * state.shake * 2);
+      ctx.translate(ox, oy);
+    }
+
+    // 1. Night indigo sky with Bayer-dithered bands
+    ctx.fillStyle = '#091426';
+    ctx.fillRect(0, 0, W, H);
+    fillDitherRect(0, 42, W, 38, '#102138', 0.45);
+    fillDitherRect(0, 74, W, 36, '#142b47', 0.65);
+    ctx.fillStyle = '#142b47';
+    ctx.fillRect(0, 108, W, 62);
+    fillDitherRect(0, 152, W, 36, '#1f3754', 0.5);
+    // Warm distant amber-rose horizon rim behind clouds (inspired by images.jpg!)
+    fillDitherRect(140, 118, 220, 22, '#5e353d', 0.35);
+    fillDitherRect(180, 126, 130, 16, '#b85b3f', 0.30);
+    fillDitherRect(210, 130, 70, 10, '#f29552', 0.25);
+
+    // Twinkling pixel stars
+    for (let i = 0; i < 42; i++) {
+      const sx = Math.round((hash2(i, 11) * W - state.camX * 0.04) % W + W) % W;
+      const sy = Math.round(hash2(i, 23) * 86 + 6);
+      const tw = Math.sin(state.time * 1.8 + i * 2.1);
+      if (tw > 0.2) {
+        ctx.fillStyle = tw > 0.72 ? '#fff4d4' : '#7ba0c7';
+        ctx.fillRect(sx, sy, 1, 1);
+      }
+    }
+
+    // 2. Large pixel clouds with slow parallax
+    for (let i = 0; i < 6; i++) {
+      const cx = Math.round(((i * 118 - state.camX * 0.09) % (W + 180) + (W + 180)) % (W + 180) - 90);
+      const cy = 26 + (i % 3) * 28;
+      const cw = 64 + (i % 2) * 32;
+      ctx.fillStyle = '#182c45';
+      ctx.fillRect(cx, cy + 8, cw, 12);
+      ctx.fillRect(cx + 12, cy + 2, cw - 24, 8);
+      ctx.fillRect(cx + 22, cy - 2, cw - 44, 6);
+      // Clean pixel cloud undersides (no stray dither dots)
+      ctx.fillStyle = i % 2 === 0 ? '#4d3a46' : '#263f5e';
+      ctx.fillRect(cx + 4, cy + 18, cw - 8, 2);
+    }
+
+    // 3. Far parallax panelkas with tiny flickering warm windows
+    const farOff = -(state.camX * 0.24) % 1300;
+    for (let copy = 0; copy < 2; copy++) {
+      const ox = Math.round(farOff + copy * 1300);
+      for (const fp of world.farPanelkas) {
+        const x = ox + fp.x;
+        if (x + fp.w < -10 || x > W + 10) continue;
+        const y = GROUND_Y - fp.h;
+        ctx.fillStyle = '#111f34';
+        ctx.fillRect(x, y, fp.w, fp.h);
+        // Roof snow cap
+        ctx.fillStyle = '#2d4563';
+        ctx.fillRect(x, y, fp.w, 2);
+        // Subtle dither texture
+        fillDitherRect(x + 2, y + 3, fp.w - 4, fp.h - 4, '#1b2f4a', 0.25);
+        for (const w of fp.wins) {
+          const glow = Math.sin(state.time * 1.4 + w.flicker) > -0.7;
+          if (!glow) continue;
+          ctx.fillStyle = w.c;
+          ctx.fillRect(x + w.x, y + w.y, 3, 4);
+        }
+      }
+    }
+
+    // Atmospheric fog band between far & mid layers
+    fillDitherRect(0, GROUND_Y - 52, W, 30, '#2a405e', 0.35);
+
+    // 3b. Background Garage Co-op (ГСК — гаражи на заднем плане, 0.48x parallax)
+    const gskOff = -((state.camX * 0.48) % 360 + 360) % 360;
+    for (let copy = -1; copy < 3; copy++) {
+      const gx = Math.round(gskOff + copy * 360);
+      for (let i = 0; i < 6; i++) {
+        const bx = gx + i * 26;
+        if (bx + 26 < 0 || bx > W) continue;
+        const by = GROUND_Y - 26;
+        ctx.fillStyle = i % 2 === 0 ? '#243448' : '#1e2c3e';
+        ctx.fillRect(bx, by, 25, 22);
+        // Sloped snow-dusted garage roof
+        ctx.fillStyle = '#4e6988';
+        ctx.fillRect(bx - 1, by - 2, 26, 2);
+        ctx.fillStyle = '#9bb8d6';
+        ctx.fillRect(bx - 1, by - 3, 26, 1);
+        // Metal corrugated door
+        ctx.fillStyle = '#152030';
+        ctx.fillRect(bx + 3, by + 4, 19, 17);
+        for (let dy = by + 6; dy < by + 20; dy += 3) {
+          ctx.fillStyle = '#203045';
+          ctx.fillRect(bx + 4, dy, 17, 1);
+        }
+        // Occasional warm light sliver inside a garage where someone works late
+        if ((i + copy * 3) % 4 === 1) {
+          ctx.fillStyle = '#ffb84d';
+          ctx.fillRect(bx + 4, by + 18, 16, 2);
+          drawPixelGlow(bx + 12, by + 19, 8, '255,180,76', 0.16);
+        }
+      }
+      // Small ГСК sign on first garage
+      if (gx + 10 > -20 && gx + 10 < W + 20) {
+        ctx.fillStyle = '#141e2e';
+        ctx.fillRect(gx + 4, GROUND_Y - 34, 18, 6);
+        drawPixelText('ГСК', gx + 13, GROUND_Y - 33, '#d49a4a', 1, 'center');
+      }
+    }
+
+    // Rare Soviet Gas Station («АЗС») — continuous world-space scroll so it NEVER pops in!
+    const azsPeriod = 720;
+    const azsX = Math.round(((540 - state.camX * 0.48) % azsPeriod + azsPeriod) % azsPeriod - 120);
+    if (azsX > -70 && azsX < W + 70) {
+      const ay = GROUND_Y - 30;
+      ctx.fillStyle = '#2d445c';
+      ctx.fillRect(azsX, ay, 56, 5);
+      ctx.fillStyle = '#9bb8d6';
+      ctx.fillRect(azsX, ay - 1, 56, 1);
+      ctx.fillStyle = '#475c73';
+      ctx.fillRect(azsX + 8, ay + 5, 2, 23);
+      ctx.fillRect(azsX + 46, ay + 5, 2, 23);
+      drawPixelGlow(azsX + 28, ay + 12, 24, '255,214,128', 0.22);
+      ctx.fillStyle = '#ffe599';
+      ctx.fillRect(azsX + 12, ay + 5, 32, 2);
+      [azsX + 18, azsX + 32].forEach(px => {
+        ctx.fillStyle = '#b52e3a';
+        ctx.fillRect(px, GROUND_Y - 14, 6, 12);
+        ctx.fillStyle = '#e8dcc0';
+        ctx.fillRect(px + 1, GROUND_Y - 12, 4, 4);
+      });
+      ctx.fillStyle = '#141e2e';
+      ctx.fillRect(azsX + 16, ay - 9, 24, 7);
+      drawPixelText('АЗС', azsX + 28, ay - 8, '#4ee3cf', 1, 'center');
+    }
+
+    // 4. Midground: Snow hill with kids sledding + elevated red Soviet tram
+    const hillX = Math.round(((180 - state.camX * 0.42) % 620 + 620) % 620 - 120);
+    ctx.fillStyle = '#2a4059';
+    ctx.beginPath();
+    ctx.moveTo(hillX, GROUND_Y);
+    ctx.lineTo(hillX + 60, GROUND_Y - 40);
+    ctx.lineTo(hillX + 125, GROUND_Y - 38);
+    ctx.lineTo(hillX + 205, GROUND_Y);
+    ctx.fill();
+    // Crisp snow highlight slope
+    ctx.fillStyle = '#5f7c9e';
+    ctx.fillRect(hillX + 60, GROUND_Y - 40, 65, 2);
+    // Kids on sleds sliding down the right slope
+    for (const k of state.sledKids) {
+      if (k.t < 0 || k.t > 1) continue;
+      const kx = Math.round(hillX + 120 + k.t * 78);
+      const ky = Math.round(GROUND_Y - 38 + k.t * 36);
+      ctx.fillStyle = '#472a1d'; // sled
+      ctx.fillRect(kx - 2, ky + 3, 7, 1);
+      ctx.fillStyle = '#ff4d5a'; // kid coat
+      ctx.fillRect(kx, ky, 3, 3);
+      ctx.fillStyle = '#ffd466'; // pom-pom hat
+      ctx.fillRect(kx + 1, ky - 2, 2, 2);
+    }
+
+    // Distant tram tracks & red Soviet tram
+    ctx.fillStyle = '#18283e';
+    ctx.fillRect(0, GROUND_Y - 22, W, 4);
+    ctx.fillStyle = '#384e69';
+    ctx.fillRect(0, GROUND_Y - 19, W, 1);
+    const tx = Math.round(state.tram.x);
+    const ty = GROUND_Y - 36;
+    // Pantograph
+    ctx.fillStyle = '#6e849e';
+    ctx.fillRect(tx + 22, ty - 7, 2, 7);
+    ctx.fillRect(tx + 18, ty - 7, 10, 1);
+    // Tram body (Soviet red & cream)
+    ctx.fillStyle = '#b52e3a';
+    ctx.fillRect(tx, ty + 6, 48, 8);
+    ctx.fillStyle = '#e8dcc0';
+    ctx.fillRect(tx, ty, 48, 6);
+    ctx.fillStyle = '#d9d3c3';
+    ctx.fillRect(tx + 2, ty - 1, 44, 1);
+    // Glowing warm tram windows
+    for (let i = 0; i < 6; i++) {
+      ctx.fillStyle = '#ffd466';
+      ctx.fillRect(tx + 4 + i * 7, ty + 2, 5, 4);
+      ctx.fillStyle = '#fff5cc';
+      ctx.fillRect(tx + 5 + i * 7, ty + 2, 2, 2);
+    }
+    // Tram headlight
+    const hlX = state.tram.dir > 0 ? tx + 48 : tx - 2;
+    drawPixelGlow(hlX, ty + 9, 10, '255,214,110', 0.35);
+
+    // 5. Sagging power cables between buildings
+    ctx.fillStyle = '#0d1829';
+    for (const c of world.cables) {
+      const x1 = c.x1 - state.camX, x2 = c.x2 - state.camX;
+      if (x2 < -20 || x1 > W + 20) continue;
+      const steps = 26;
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const px = Math.round(x1 + (x2 - x1) * t);
+        const py = Math.round(c.y1 + (c.y2 - c.y1) * t + Math.sin(t * Math.PI) * c.sag);
+        ctx.fillRect(px, py, 1, 1);
+      }
+    }
+
+    // 6. Main 2.5D Buildings
+    for (const b of world.buildings) {
+      const sx = Math.round(b.x - state.camX);
+      if (sx + b.w + b.depth < -30 || sx > W + 30) continue;
+      const sy = b.y;
+
+      // Shaded right axonometric side wall (skip on sculpted non-rectangular landmarks so nothing floats!)
+      const solidH = b.archSpecial === 'stilts' ? b.h - b.stiltH : b.h;
+      const skipSideWall = (b.archSpecial === 'vitebsk_townhall' || b.archSpecial === 'grodno_tower' || b.archSpecial === 'bntu_sail' || b.archSpecial === 'gomel_palace' || b.archSpecial === 'brest_fortress' || b.archSpecial === 'cinema_october');
+      if (!skipSideWall) {
+        ctx.fillStyle = b.side;
+        ctx.fillRect(sx + b.w, sy + 5, b.depth, solidH - 5);
+        for (let d = 0; d < b.depth; d++) {
+          ctx.fillRect(sx + b.w + d, sy + Math.floor(d * 0.35), 1, 6);
+        }
+        fillDitherRect(sx + b.w, sy + 6, b.depth, solidH - 6, '#101a29', 0.38);
+      }
+
+      // Full-wall Soviet ceramic mosaic mural clipped flush to the angled 2.5D side wall!
+      if (b.mosaic) {
+        const mw = b.depth - 2;
+        const mh = solidH - 3;
+        const mx = sx + b.w + 1;
+        const my = sy + 4;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(mx, my);
+        ctx.lineTo(mx + mw, my + Math.round(mw * 0.35));
+        ctx.lineTo(mx + mw, sy + solidH);
+        ctx.lineTo(mx, sy + solidH);
+        ctx.closePath();
+        ctx.clip();
+        ctx.translate(mx, my);
+        ctx.transform(1, 0.35, 0, 1, 0, 0);
+        drawBuildingMosaic(0, 0, mw, mh, b.mosaic.pattern);
+        ctx.restore();
+      }
+
+      // Front facade concrete / brick / stalinka texture (or rare Soviet brutalist shapes!)
+      if (b.archSpecial === 'stilts') {
+        // Дом на ножках (Brutalist Soviet House on Concrete Stilts, e.g. Беговая)
+        ctx.fillStyle = b.wall;
+        ctx.fillRect(sx, sy, b.w, solidH);
+        // Heavy flared concrete legs lifting the whole block above the snow!
+        const legCount = 4;
+        const legStep = Math.floor((b.w - 28) / (legCount - 1));
+        for (let li = 0; li < legCount; li++) {
+          const lx = sx + 8 + li * legStep;
+          ctx.fillStyle = '#253242';
+          ctx.fillRect(lx, sy + solidH, 12, b.stiltH);
+          ctx.fillStyle = '#3f536b';
+          ctx.fillRect(lx + 1, sy + solidH, 6, b.stiltH);
+          // Flared concrete strut
+          ctx.fillStyle = '#2d3d52';
+          ctx.fillRect(lx - 2, sy + solidH, 16, 4);
+        }
+        // Dark underside soffit & tiny ceiling lights under the stilts
+        ctx.fillStyle = '#141f2e';
+        ctx.fillRect(sx, sy + solidH - 2, b.w, 3);
+        ctx.fillStyle = '#ffd466';
+        ctx.fillRect(sx + Math.floor(b.w * 0.25), sy + solidH + 1, 2, 1);
+        ctx.fillRect(sx + Math.floor(b.w * 0.75), sy + solidH + 1, 2, 1);
+      } else if (b.archSpecial === 'brest_fortress') {
+        // Брестская крепость — Главный вход «Звезда» (1971 monumental concrete star portal!)
+        ctx.fillStyle = '#4f5863';
+        ctx.fillRect(sx, sy + 14, b.w, b.h - 14);
+        ctx.fillStyle = '#717d8a';
+        ctx.fillRect(sx, sy + 14, b.w, 6);
+        // Sculpted concrete vertical texture ribs
+        ctx.fillStyle = 'rgba(22,28,38,0.35)';
+        for (let px = sx + 8; px < sx + b.w; px += 12) {
+          ctx.fillRect(px, sy + 20, 2, b.h - 20);
+        }
+        // Monumental 5-pointed star carved right through the center!
+        const cx = sx + Math.floor(b.w / 2);
+        const cy = GROUND_Y - 38;
+        drawPixelGlow(cx, cy + 4, 34, '255,95,70', 0.30);
+        ctx.fillStyle = '#1f1014';
+        ctx.fillRect(cx - 8, cy - 34, 16, 20);
+        ctx.fillRect(cx - 32, cy - 14, 64, 14);
+        ctx.fillRect(cx - 22, cy, 44, 16);
+        ctx.fillRect(cx - 28, cy + 16, 18, 22);
+        ctx.fillRect(cx + 10, cy + 16, 18, 22);
+        // Warm crimson eternal-flame reflection inside the star portal
+        ctx.fillStyle = '#ff4d5a';
+        ctx.fillRect(cx - 4, cy + 18, 8, 12);
+        ctx.fillStyle = '#ffd466';
+        ctx.fillRect(cx - 2, cy + 20, 4, 8);
+      } else if (b.archSpecial === 'vitebsk_townhall') {
+        // Витебская ратуша — complete, grounded baroque hall + clock tower (no floating side wall!)
+        const tcx = sx + Math.floor(b.w / 2);
+        // Solid cream-ochre 2-story hall base
+        ctx.fillStyle = b.wall;
+        ctx.fillRect(sx, GROUND_Y - 56, b.w, 56);
+        ctx.fillStyle = '#f2e8d5';
+        ctx.fillRect(sx - 2, GROUND_Y - 56, b.w + 4, 3);
+        ctx.fillRect(sx, GROUND_Y - 28, b.w, 2);
+        // Side pilasters
+        for (let px = sx + 6; px < sx + b.w - 4; px += 22) {
+          ctx.fillStyle = '#e8dcc5';
+          ctx.fillRect(px, GROUND_Y - 54, 2, 54);
+        }
+        // Dark-green pitched hipped roof over both wings
+        ctx.fillStyle = '#264d40';
+        for (let s = 0; s < 6; s++) {
+          ctx.fillRect(sx - 3 + s * 2, GROUND_Y - 58 - s * 2, b.w + 6 - s * 4, 2);
+        }
+        ctx.fillStyle = '#bfd6ee'; // light snow dusting
+        ctx.fillRect(sx + 9, GROUND_Y - 70, b.w - 18, 2);
+        // Warm arched hall windows on left & right wings
+        [sx + 14, sx + 30, sx + b.w - 38, sx + b.w - 22].forEach(wx => {
+          ctx.fillStyle = '#ffe599';
+          ctx.fillRect(wx, GROUND_Y - 48, 8, 13);
+          ctx.fillRect(wx, GROUND_Y - 21, 8, 12);
+          ctx.fillStyle = '#f2e8d5';
+          ctx.fillRect(wx - 1, GROUND_Y - 49, 10, 1);
+          ctx.fillRect(wx - 1, GROUND_Y - 22, 10, 1);
+        });
+        // Arched wooden entrance doors centered below tower
+        ctx.fillStyle = '#402c1e';
+        ctx.fillRect(tcx - 10, GROUND_Y - 22, 20, 22);
+        ctx.fillStyle = '#f2e8d5';
+        ctx.fillRect(tcx - 12, GROUND_Y - 24, 24, 2);
+        drawPixelGlow(tcx, GROUND_Y - 18, 10, '255,214,120', 0.22);
+        // Multi-tier central baroque clock tower rising cleanly from the roof
+        ctx.fillStyle = '#c9b48d';
+        ctx.fillRect(tcx - 21, GROUND_Y - 118, 42, 62);
+        ctx.fillStyle = '#f2e8d5';
+        ctx.fillRect(tcx - 22, GROUND_Y - 118, 44, 2);
+        ctx.fillRect(tcx - 21, GROUND_Y - 94, 42, 2);
+        ctx.fillRect(tcx - 21, GROUND_Y - 116, 2, 60);
+        ctx.fillRect(tcx + 19, GROUND_Y - 116, 2, 60);
+        // Glowing round clock dial!
+        const cky = GROUND_Y - 105;
+        drawPixelGlow(tcx, cky, 12, '255,222,128', 0.30);
+        ctx.fillStyle = '#fff5cc';
+        ctx.fillRect(tcx - 7, cky - 7, 14, 14);
+        ctx.fillStyle = '#241a12';
+        ctx.fillRect(tcx - 1, cky - 5, 2, 6);
+        ctx.fillRect(tcx, cky - 1, 4, 2);
+        // Upper white lantern tier
+        ctx.fillStyle = '#f2e8d5';
+        ctx.fillRect(tcx - 13, GROUND_Y - 132, 26, 14);
+        ctx.fillStyle = '#ffe599';
+        ctx.fillRect(tcx - 4, GROUND_Y - 129, 8, 8);
+        // Classic green baroque cupola dome & golden spire
+        ctx.fillStyle = '#264d40';
+        ctx.fillRect(tcx - 16, GROUND_Y - 138, 32, 6);
+        ctx.fillRect(tcx - 12, GROUND_Y - 144, 24, 6);
+        ctx.fillRect(tcx - 6, GROUND_Y - 150, 12, 6);
+        ctx.fillStyle = '#ffd466';
+        ctx.fillRect(tcx - 1, GROUND_Y - 162, 2, 12);
+      } else if (b.archSpecial === 'cinema_october') {
+        // Кинотеатр «Красный Октябрь» (iconic Soviet cinema with neon «ОКТЯБРЬ» & posters!)
+        const ccx = sx + Math.floor(b.w / 2);
+        // Monumental cream-stone facade
+        ctx.fillStyle = '#5e5652';
+        ctx.fillRect(sx, GROUND_Y - 72, b.w, 72);
+        ctx.fillStyle = '#b8a99a';
+        ctx.fillRect(sx - 3, GROUND_Y - 74, b.w + 6, 6);
+        ctx.fillStyle = '#d9cfc3';
+        ctx.fillRect(sx - 3, GROUND_Y - 75, b.w + 6, 2);
+        // Deep red vertical frieze band across top
+        ctx.fillStyle = '#992632';
+        ctx.fillRect(sx + 6, GROUND_Y - 64, b.w - 12, 8);
+        // Overhanging cinema lobby canopy
+        ctx.fillStyle = '#3d3633';
+        ctx.fillRect(sx + 20, GROUND_Y - 30, b.w - 40, 5);
+        ctx.fillStyle = '#bfd6ee';
+        ctx.fillRect(sx + 20, GROUND_Y - 31, b.w - 40, 1);
+        // Warm glowing glass lobby doors centered under canopy
+        drawPixelGlow(ccx, GROUND_Y - 14, 28, '255,204,106', 0.30);
+        ctx.fillStyle = '#ffd466';
+        ctx.fillRect(ccx - 28, GROUND_Y - 24, 56, 24);
+        ctx.fillStyle = '#241c18';
+        for (let dx = ccx - 28; dx <= ccx + 28; dx += 14) {
+          ctx.fillRect(dx, GROUND_Y - 24, 2, 24);
+        }
+        // Bright Soviet film poster display cases flanking the lobby!
+        const posters = [
+          { x: sx + 12, c: '#d92938' },
+          { x: sx + 30, c: '#4ee3cf' },
+          { x: sx + b.w - 42, c: '#ffd466' },
+          { x: sx + b.w - 24, c: '#c47aff' },
+        ];
+        posters.forEach(po => {
+          ctx.fillStyle = '#1b2638';
+          ctx.fillRect(po.x - 1, GROUND_Y - 22, 13, 16);
+          ctx.fillStyle = po.c;
+          ctx.fillRect(po.x, GROUND_Y - 21, 11, 14);
+          ctx.fillStyle = '#fff5cc';
+          ctx.fillRect(po.x + 2, GROUND_Y - 19, 7, 3);
+        });
+      } else if (b.archSpecial === 'gomel_palace') {
+        // Дворец Румянцевых и Паскевичей (Гомель — iconic yellow-white classical palace, NO city label!)
+        const pcx = sx + Math.floor(b.w / 2);
+        // Main ochre-yellow neoclassical facade
+        ctx.fillStyle = b.wall;
+        ctx.fillRect(sx, GROUND_Y - 68, b.w, 68);
+        ctx.fillStyle = '#f5efe1';
+        ctx.fillRect(sx - 2, GROUND_Y - 68, b.w + 4, 4);
+        ctx.fillRect(sx, GROUND_Y - 36, b.w, 2);
+        // White-framed glowing palace windows on left & right wings
+        for (let wx = sx + 10; wx < sx + b.w - 14; wx += 18) {
+          if (Math.abs(wx + 4 - pcx) < 28) continue;
+          ctx.fillStyle = '#ffe599';
+          ctx.fillRect(wx, GROUND_Y - 58, 9, 14);
+          ctx.fillRect(wx, GROUND_Y - 26, 9, 15);
+          ctx.fillStyle = '#f5efe1';
+          ctx.fillRect(wx - 1, GROUND_Y - 59, 11, 1);
+          ctx.fillRect(wx - 1, GROUND_Y - 27, 11, 1);
+        }
+        // Central white Corinthian portico with 6 columns & grand triangular pediment
+        ctx.fillStyle = '#f5efe1';
+        for (let i = 0; i < 6; i++) {
+          ctx.fillRect(pcx - 25 + i * 9, GROUND_Y - 64, 4, 64);
+        }
+        ctx.fillStyle = '#dfd5c0';
+        ctx.fillRect(pcx - 28, GROUND_Y - 72, 56, 8);
+        for (let s = 0; s < 7; s++) {
+          ctx.fillStyle = '#f5efe1';
+          ctx.fillRect(pcx - 28 + s * 4, GROUND_Y - 74 - s * 2, 56 - s * 8, 2);
+        }
+        // Iconic dark-green classical dome & white lantern drum centered above the palace!
+        ctx.fillStyle = '#264d40';
+        ctx.fillRect(sx, GROUND_Y - 74, b.w, 6);
+        ctx.fillStyle = '#f5efe1'; // drum
+        ctx.fillRect(pcx - 20, GROUND_Y - 98, 40, 20);
+        ctx.fillStyle = '#ffe599'; // drum windows
+        for (let dw = -14; dw <= 10; dw += 8) {
+          ctx.fillRect(pcx + dw, GROUND_Y - 92, 4, 10);
+        }
+        // Dome curves
+        ctx.fillStyle = '#2b594a';
+        ctx.fillRect(pcx - 22, GROUND_Y - 106, 44, 8);
+        ctx.fillRect(pcx - 18, GROUND_Y - 114, 36, 8);
+        ctx.fillRect(pcx - 12, GROUND_Y - 120, 24, 6);
+        ctx.fillStyle = '#ffd466';
+        ctx.fillRect(pcx - 2, GROUND_Y - 126, 4, 6);
+        ctx.fillRect(pcx - 1, GROUND_Y - 134, 2, 8);
+      } else if (b.archSpecial === 'bntu_sail') {
+        // БНТУ — Учебный корпус №15 («Парус» / «Корабль», Минск, 1983!)
+        // Concrete supporting stilts at base
+        for (let lx = sx + 12; lx < sx + b.w - 16; lx += 34) {
+          ctx.fillStyle = '#475666';
+          ctx.fillRect(lx, GROUND_Y - 22, 10, 22);
+        }
+        // Main sweeping stepped sail body rising dramatically toward the right!
+        ctx.fillStyle = '#6f8194';
+        ctx.fillRect(sx, GROUND_Y - 62, b.w, 40);
+        ctx.fillStyle = '#b4c6d8';
+        ctx.fillRect(sx + 8, GROUND_Y - 94, b.w - 14, 34);
+        ctx.fillStyle = '#d8e6f2';
+        ctx.fillRect(sx + 24, GROUND_Y - 122, b.w - 38, 30);
+        ctx.fillStyle = '#eef6ff';
+        ctx.fillRect(sx + 48, sy, b.w - 72, Math.max(20, (GROUND_Y - 122) - sy));
+        // Diagonal prow edge highlight (classic BNTU sail contour!)
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(sx + 48, sy, 3, 24);
+        ctx.fillRect(sx + 24, GROUND_Y - 122, 3, 28);
+        ctx.fillRect(sx + 8, GROUND_Y - 94, 3, 32);
+        // Continuous glowing blue-teal modernist ribbon windows
+        for (let ry = GROUND_Y - 52; ry >= sy + 8; ry -= 26) {
+          const leftOff = ry < GROUND_Y - 122 ? 54 : (ry < GROUND_Y - 94 ? 30 : (ry < GROUND_Y - 62 ? 14 : 6));
+          const rw = b.w - leftOff - 14;
+          if (rw > 20) {
+            ctx.fillStyle = '#1e5b7a';
+            ctx.fillRect(sx + leftOff, ry, rw, 10);
+            ctx.fillStyle = '#5ee6d8';
+            for (let wx = sx + leftOff + 2; wx < sx + leftOff + rw - 4; wx += 14) {
+              ctx.fillRect(wx, ry + 2, 10, 6);
+            }
+          }
+        }
+        // Subtle glow inside the futuristic glass ribbons
+        drawPixelGlow(sx + b.w / 2, sy + 40, 34, '94,230,216', 0.16);
+      } else if (b.archSpecial === 'grodno_tower') {
+        // Гродненская пожарная каланча (1902 — iconic red-ochre watchtower of Grodno!)
+        const tcx = sx + Math.floor(b.w / 2);
+        // Wide 2-story firehouse base with arched white-trimmed doors
+        ctx.fillStyle = b.wall;
+        ctx.fillRect(sx, GROUND_Y - 56, b.w, 56);
+        ctx.fillStyle = '#e6ddd1';
+        ctx.fillRect(sx, GROUND_Y - 56, b.w, 2);
+        ctx.fillRect(sx, GROUND_Y - 28, b.w, 2);
+        // Tall slender octagonal-style brick watchtower shaft rising up!
+        const tw = 46;
+        ctx.fillStyle = '#99533f';
+        ctx.fillRect(tcx - tw / 2, sy + 18, tw, b.h - 18);
+        ctx.fillStyle = '#e6ddd1';
+        ctx.fillRect(tcx - tw / 2 - 1, sy + 18, 2, b.h - 70);
+        ctx.fillRect(tcx + tw / 2 - 1, sy + 18, 2, b.h - 70);
+        // Narrow vertical arched watchtower slits with warm glow
+        for (let wy = sy + 36; wy < GROUND_Y - 62; wy += 24) {
+          ctx.fillStyle = '#ffe599';
+          ctx.fillRect(tcx - 3, wy, 6, 10);
+        }
+        // Iconic observation balcony gallery near top
+        ctx.fillStyle = '#5c3326';
+        ctx.fillRect(tcx - 28, sy + 16, 56, 6);
+        ctx.fillStyle = '#e6ddd1';
+        ctx.fillRect(tcx - 29, sy + 14, 58, 2);
+        // Warm glowing lantern watch room at the top!
+        drawPixelGlow(tcx, sy + 6, 20, '255,214,120', 0.30);
+        ctx.fillStyle = '#ffe599';
+        ctx.fillRect(tcx - 16, sy + 2, 32, 12);
+        ctx.fillStyle = '#3b241d';
+        ctx.fillRect(tcx - 6, sy + 2, 2, 12);
+        ctx.fillRect(tcx + 4, sy + 2, 2, 12);
+        // Steep peaked dark-green/slate spire roof & weathervane
+        ctx.fillStyle = '#24453d';
+        ctx.fillRect(tcx - 20, sy - 4, 40, 6);
+        ctx.fillRect(tcx - 14, sy - 12, 28, 8);
+        ctx.fillRect(tcx - 8, sy - 20, 16, 8);
+        ctx.fillRect(tcx - 3, sy - 28, 6, 8);
+        ctx.fillStyle = '#ffd466';
+        ctx.fillRect(tcx - 1, sy - 33, 2, 5);
+        // Warm arched firehouse bay doors
+        [tcx - 30, tcx + 12].forEach(dx => {
+          ctx.fillStyle = '#3b211b';
+          ctx.fillRect(dx, GROUND_Y - 22, 18, 22);
+          ctx.fillStyle = '#e6ddd1';
+          ctx.fillRect(dx - 1, GROUND_Y - 23, 20, 2);
+        });
+      } else if (b.archSpecial === 'mogilev_theater') {
+        // Могилёвский областной драматический театр (1888 red-brick pseudo-Russian landmark!)
+        ctx.fillStyle = b.wall;
+        ctx.fillRect(sx, sy, b.w, b.h);
+        // Ornamental white stone trim, pilasters & horizontal friezes
+        ctx.fillStyle = '#e6ddd1';
+        ctx.fillRect(sx, sy + 2, b.w, 3);
+        ctx.fillRect(sx, GROUND_Y - 26, b.w, 2);
+        for (let px = sx + 2; px < sx + b.w; px += 32) {
+          ctx.fillRect(px, sy + 2, 2, b.h - 2);
+        }
+        // Dark red horizontal brick lines
+        ctx.fillStyle = 'rgba(42, 12, 12, 0.35)';
+        for (let py = sy + 8; py < GROUND_Y - 24; py += 6) {
+          ctx.fillRect(sx, py, b.w, 1);
+        }
+        // Iconic dark slate hipped roof & peaked pseudo-Russian turrets (шатры)!
+        ctx.fillStyle = '#2b3e47';
+        for (let s = 0; s < 10; s++) {
+          ctx.fillRect(sx - 2 + s * 2, sy - s - 2, b.w + 4 - s * 4, 2);
+        }
+        // Corner peaked turrets (left & right)
+        [sx + 6, sx + b.w - 22].forEach(tx => {
+          ctx.fillStyle = '#7a3130';
+          ctx.fillRect(tx, sy - 10, 16, 10);
+          ctx.fillStyle = '#e6ddd1';
+          ctx.fillRect(tx - 1, sy - 11, 18, 2);
+          ctx.fillStyle = '#2b3e47';
+          ctx.fillRect(tx + 1, sy - 16, 14, 5);
+          ctx.fillRect(tx + 4, sy - 22, 8, 6);
+          ctx.fillRect(tx + 6, sy - 27, 4, 5);
+          ctx.fillStyle = '#ffd466';
+          ctx.fillRect(tx + 7, sy - 29, 2, 2);
+        });
+        // Central ornate white-and-brick gable pediment
+        const pcx = sx + Math.floor(b.w / 2);
+        ctx.fillStyle = '#7a3130';
+        ctx.fillRect(pcx - 20, sy - 12, 40, 12);
+        ctx.fillStyle = '#e6ddd1';
+        ctx.fillRect(pcx - 21, sy - 13, 42, 2);
+        ctx.fillRect(pcx - 14, sy - 18, 28, 6);
+        ctx.fillStyle = '#2b3e47';
+        ctx.fillRect(pcx - 12, sy - 24, 24, 6);
+        ctx.fillRect(pcx - 6, sy - 30, 12, 6);
+        ctx.fillStyle = '#ffd466';
+        ctx.fillRect(pcx - 1, sy - 33, 2, 3);
+        // Warm glowing arched entrance lanterns
+        drawPixelGlow(pcx - 14, GROUND_Y - 14, 10, '255,204,110', 0.28);
+        drawPixelGlow(pcx + 14, GROUND_Y - 14, 10, '255,204,110', 0.28);
+      } else if (b.archSpecial === 'terrace') {
+        // Ступенчатый советский модернизм (Stepped Cascade Terrace Block)
+        ctx.fillStyle = b.wall;
+        ctx.fillRect(sx + 28, sy, b.w - 56, 36);              // top stepped tier
+        ctx.fillRect(sx + 10, sy + 36, b.w - 38, 34);         // middle cascade tier
+        ctx.fillRect(sx, sy + 70, b.w, b.h - 70);             // wide ground base
+        // Snow-capped terrace ledges
+        ctx.fillStyle = '#bfd6ee';
+        ctx.fillRect(sx + 10, sy + 35, 18, 2);
+        ctx.fillRect(sx + b.w - 28, sy + 35, 28, 2);
+        ctx.fillRect(sx, sy + 69, 10, 2);
+        ctx.fillRect(sx + b.w - 28, sy + 69, 28, 2);
+      } else if (b.archSpecial === 'corn') {
+        // «Кукуруза» (Минск, ул. Веры Хоружей — iconic rounded balcony tower!)
+        ctx.fillStyle = b.wall;
+        ctx.fillRect(sx, sy, b.w, b.h);
+        // Repeating curved concrete balcony ribs down every floor (gives the famous corn-cob look!)
+        for (let py = sy + 10; py < GROUND_Y - 26; py += 26) {
+          ctx.fillStyle = '#333b45';
+          ctx.fillRect(sx - 5, py + 12, b.w + 10, 5);
+          ctx.fillStyle = '#8d9aa8';
+          ctx.fillRect(sx - 4, py + 11, b.w + 8, 2);
+          ctx.fillStyle = '#c9dcf0'; // snow resting on curved balconies
+          ctx.fillRect(sx - 3, py + 10, b.w + 6, 1);
+        }
+        // Tapered rooftop spire crown
+        ctx.fillStyle = '#404852';
+        ctx.fillRect(sx + 16, sy - 10, b.w - 32, 8);
+        ctx.fillStyle = '#b4c7db';
+        ctx.fillRect(sx + 16, sy - 11, b.w - 32, 2);
+      } else if (b.archSpecial === 'gates') {
+        // «Ворота Минска» (Iconic Stalinist Clock Tower on Privokzalnaya Square!)
+        ctx.fillStyle = b.wall;
+        ctx.fillRect(sx, sy, b.w, b.h);
+        // Classical vertical cream pilasters
+        ctx.fillStyle = '#9c8a76';
+        for (let px = sx + 4; px < sx + b.w - 2; px += 24) {
+          ctx.fillRect(px, sy, 3, b.h);
+        }
+        // Ornate stepped turret + corner miniature obelisk statues
+        ctx.fillStyle = '#756354';
+        ctx.fillRect(sx - 4, sy - 6, b.w + 8, 6);
+        ctx.fillStyle = '#d1c1ad';
+        ctx.fillRect(sx - 4, sy - 7, b.w + 8, 2);
+        ctx.fillRect(sx + 4, sy - 17, 4, 10);
+        ctx.fillRect(sx + b.w - 8, sy - 17, 4, 10);
+        // Iconic giant glowing clock face centered near the top!
+        const ckx = sx + Math.floor(b.w / 2);
+        const cky = sy - 14;
+        drawPixelGlow(ckx, cky, 14, '255,220,120', 0.28);
+        ctx.fillStyle = '#4a3d33';
+        ctx.fillRect(ckx - 10, cky - 10, 20, 20);
+        ctx.fillStyle = '#fff0c2';
+        ctx.fillRect(ckx - 7, cky - 7, 14, 14);
+        ctx.fillStyle = '#241a12'; // clock hands
+        ctx.fillRect(ckx - 1, cky - 5, 2, 6);
+        ctx.fillRect(ckx, cky - 1, 4, 2);
+      } else if (b.archSpecial === 'ship') {
+        // Дом-«Корабль» (Belarusian Soviet Modernism horizontal ribbed block!)
+        ctx.fillStyle = b.wall;
+        ctx.fillRect(sx, sy, b.w, b.h);
+        // Long continuous horizontal ribbon balcony fins across entire width
+        for (let py = sy + 10; py < GROUND_Y - 26; py += 26) {
+          ctx.fillStyle = '#2d3a47';
+          ctx.fillRect(sx - 6, py + 13, b.w + 12, 4);
+          ctx.fillStyle = '#7e96b0';
+          ctx.fillRect(sx - 6, py + 12, b.w + 12, 1);
+        }
+        // Sculptural concrete bridge wings on roof
+        ctx.fillStyle = '#384654';
+        ctx.fillRect(sx + 20, sy - 12, 14, 10);
+        ctx.fillRect(sx + b.w - 34, sy - 12, 14, 10);
+        ctx.fillStyle = '#7e96b0';
+        ctx.fillRect(sx + 18, sy - 13, b.w - 36, 2);
+      } else {
+        ctx.fillStyle = b.wall;
+        ctx.fillRect(sx, sy, b.w, b.h);
+      }
+      if (b.archSpecial === 'arch') {
+        // Дом с проездной аркой (Monumental Soviet Courtyard Archway!)
+        const aw = 34, ah = 36;
+        const ax = sx + Math.floor(b.w / 2) - Math.floor(aw / 2);
+        const ay = GROUND_Y - ah;
+        ctx.fillStyle = '#0c1524';
+        ctx.fillRect(ax, ay + 6, aw, ah - 6);
+        ctx.fillRect(ax + 4, ay + 2, aw - 8, 6);
+        ctx.fillRect(ax + 8, ay, aw - 16, 4);
+        // Arch stone trim
+        ctx.fillStyle = '#6c8099';
+        ctx.fillRect(ax - 2, ay + 6, 2, ah - 6);
+        ctx.fillRect(ax + aw, ay + 6, 2, ah - 6);
+        ctx.fillRect(ax + 4, ay, aw - 8, 2);
+        // Warm glow lamp inside arch ceiling
+        drawPixelGlow(ax + aw / 2, ay + 8, 16, '255,204,106', 0.28);
+        ctx.fillStyle = '#fff0b3';
+        ctx.fillRect(ax + aw / 2 - 2, ay + 5, 4, 2);
+      }
+      if (!skipSideWall) {
+        if (b.style === 'brick') {
+          // Warm horizontal brick courses
+          ctx.fillStyle = 'rgba(20, 10, 12, 0.36)';
+          for (let py = sy + 6; py < GROUND_Y; py += 6) {
+            ctx.fillRect(sx, py, b.w, 1);
+          }
+          ctx.fillStyle = 'rgba(220, 185, 165, 0.12)';
+          for (let py = sy + 14; py < GROUND_Y - 26; py += 26) {
+            ctx.fillRect(sx, py, b.w, 2);
+          }
+        } else if (b.style === 'stalinka') {
+          // Classical pilasters & horizontal molding bands
+          ctx.fillStyle = 'rgba(255, 232, 200, 0.13)';
+          ctx.fillRect(sx + 2, sy, 3, b.h);
+          ctx.fillRect(sx + b.w - 5, sy, 3, b.h);
+          for (let py = sy + 10; py < GROUND_Y - 26; py += 26) {
+            ctx.fillStyle = 'rgba(255, 235, 205, 0.18)';
+            ctx.fillRect(sx - 1, py, b.w + 2, 2);
+          }
+        } else {
+          // Authentic concrete panel seams (panelka / khrushchevka grid)
+          ctx.fillStyle = 'rgba(12, 22, 36, 0.42)';
+          for (let py = sy + 10; py < GROUND_Y - 26; py += 26) {
+            ctx.fillRect(sx, py, b.w, 1);
+          }
+          for (let px = sx + 28; px < sx + b.w; px += 32) {
+            ctx.fillRect(px, sy, 1, b.h);
+          }
+        }
+        // Subtle pixel weathering dither
+        fillDitherRect(sx + 1, sy + 1, b.w - 2, b.h - 2, '#1b2838', 0.14);
+
+        // Varied Roofline Silhouettes: pitched snow roof, stepped tower penthouse, or Stalinka cornice!
+        if (b.roofType === 'pitched') {
+          ctx.fillStyle = '#33465c';
+          for (let s = 0; s < 10; s++) {
+            ctx.fillRect(sx - 3 + s * 2, sy - s - 2, b.w + 6 - s * 4, 2);
+          }
+          ctx.fillStyle = '#bfd6ee';
+          ctx.fillRect(sx + 15, sy - 12, b.w - 30, 2);
+          ctx.fillRect(sx - 3, sy - 3, b.w + 6, 2);
+        } else if (b.roofType === 'cornice') {
+          // Ornate Stalinka balustrade cornice
+          ctx.fillStyle = '#6e5c55';
+          ctx.fillRect(sx - 4, sy - 3, b.w + 8, 5);
+          ctx.fillStyle = '#cbb8a3';
+          ctx.fillRect(sx - 4, sy - 4, b.w + 8, 2);
+          for (let bx = sx + 2; bx < sx + b.w - 2; bx += 6) {
+            ctx.fillStyle = '#857066';
+            ctx.fillRect(bx, sy - 7, 3, 3);
+          }
+        } else {
+          // Classic panelka flat slab + snow overhang
+          ctx.fillStyle = '#4e6682';
+          ctx.fillRect(sx - 2, sy - 2, b.w + 4, 4);
+          ctx.fillStyle = '#9bb8d6';
+          ctx.fillRect(sx - 2, sy - 3, b.w + 4, 2);
+          ctx.fillStyle = '#c9dcf0';
+          ctx.fillRect(sx - 1, sy - 3, b.w + 2, 1);
+        }
+      }
+
+      // Stepped elevator penthouse on tall towers + blinking red aviation beacon!
+      if (b.roofType === 'tower') {
+        const px = sx + Math.floor(b.w / 2) - 16;
+        ctx.fillStyle = '#26364a';
+        ctx.fillRect(px, sy - 12, 32, 10);
+        ctx.fillStyle = '#9bb8d6';
+        ctx.fillRect(px - 1, sy - 13, 34, 2);
+      }
+      if (b.hasBeacon && !skipSideWall) {
+        const mx = sx + b.w - 10;
+        const mastH = 22;
+        ctx.fillStyle = '#182436';
+        ctx.fillRect(mx, sy - mastH, 1, mastH);
+        const blinkOn = Math.sin(state.time * 3.8 + b.x) > 0.15;
+        if (blinkOn) {
+          drawPixelGlow(mx, sy - mastH, 8, '255,55,65', 0.40);
+          ctx.fillStyle = '#ff3b4d';
+          ctx.fillRect(mx - 1, sy - mastH - 1, 3, 3);
+        } else {
+          ctx.fillStyle = '#662028';
+          ctx.fillRect(mx, sy - mastH, 1, 1);
+        }
+      }
+
+      if (!skipSideWall) {
+        // Roof vents & hatches
+        for (const v of b.vents) {
+          ctx.fillStyle = '#2b3b4e';
+          ctx.fillRect(sx + v.ox, sy - v.h - 2, v.w, v.h);
+          ctx.fillStyle = '#9bb8d6';
+          ctx.fillRect(sx + v.ox - 1, sy - v.h - 3, v.w + 2, 1);
+        }
+
+        // TV Antennas «ёлочка»
+        ctx.fillStyle = '#182436';
+        for (const a of b.antennas) {
+          const ax = sx + a.ox;
+          ctx.fillRect(ax, sy - a.h - 2, 1, a.h);
+          ctx.fillRect(ax - 5, sy - a.h, 11, 1);
+          ctx.fillRect(ax - 4, sy - a.h + 4, 9, 1);
+          ctx.fillRect(ax - 2, sy - a.h + 8, 5, 1);
+        }
+
+        // Swaying Soviet red flag on roof
+        if (b.hasFlag) {
+          const fx = sx + 14;
+          const fy = sy - 20;
+          ctx.fillStyle = '#6d7f96';
+          ctx.fillRect(fx, fy, 1, 18);
+          const w1 = Math.sin(state.time * 4.5 + b.flagPhase) > 0 ? 1 : 0;
+          ctx.fillStyle = '#d92938';
+          ctx.fillRect(fx + 1, fy, 10, 6);
+          ctx.fillRect(fx + 11, fy + w1, 3, 5);
+          ctx.fillStyle = '#ffd466';
+          ctx.fillRect(fx + 3, fy + 1, 2, 2);
+        }
+      }
+
+      // Soviet rooftop sign (СССР, МИР 1991, ОКТЯБРЬ, etc.)
+      if (b.roofSign) {
+        const signX = sx + Math.round(b.w / 2);
+        const signY = b.archSpecial === 'cinema_october' ? GROUND_Y - 82 : sy - 11;
+        drawPixelGlow(signX, signY + 2, 18, '255,70,80', 0.22);
+        ctx.fillStyle = '#1b2638';
+        ctx.fillRect(signX - b.roofSign.length * 3, signY - 2, b.roofSign.length * 6, 8);
+        drawPixelText(b.roofSign, signX, signY, '#ff636e', 1, 'center', '#3b0e14');
+      }
+
+      // Ground-floor shop storefront sign cleanly in the plinth band below windows!
+      if (b.shopSign) {
+        const sw = b.shopSign.length * 5 + 6;
+        const shx = sx + Math.round(b.w / 2) - Math.round(sw / 2);
+        const shy = GROUND_Y - 29;
+        drawPixelGlow(sx + b.w / 2, shy + 3, 20, '255,190,96', 0.18);
+        ctx.fillStyle = '#182436';
+        ctx.fillRect(shx, shy, sw, 8);
+        ctx.fillStyle = '#b52e3a';
+        ctx.fillRect(shx, shy, sw, 1);
+        drawPixelText(b.shopSign, sx + b.w / 2, shy + 2, '#ffd466', 1, 'center');
+      }
+
+      // Facade entrance door (подъезд) at ground (skip on stilts/arch buildings!)
+      const doorX = sx + Math.round(b.w / 2) - 10;
+      if (b.archSpecial !== 'stilts' && b.archSpecial !== 'arch' && b.archSpecial !== 'grodno_tower' && b.archSpecial !== 'brest_fortress' && b.archSpecial !== 'vitebsk_townhall' && b.archSpecial !== 'bntu_sail' && b.archSpecial !== 'gomel_palace' && b.archSpecial !== 'cinema_october') {
+        ctx.fillStyle = '#182436';
+        ctx.fillRect(doorX, GROUND_Y - 16, 20, 16);
+        ctx.fillStyle = '#384c66';
+        ctx.fillRect(doorX - 3, GROUND_Y - 18, 26, 3);
+        ctx.fillStyle = '#a4c0de';
+        ctx.fillRect(doorX - 3, GROUND_Y - 19, 26, 1);
+        // Warm entrance bulb
+        drawPixelGlow(doorX + 10, GROUND_Y - 15, 10, '255,198,96', 0.24);
+        ctx.fillStyle = '#ffd466';
+        ctx.fillRect(doorX + 9, GROUND_Y - 15, 2, 2);
+      }
+
+      // Plaque removed for cleaner facades
+
+      // Street sign plaque cleanly on plinth — NEVER overlaps the entrance door!
+      if (b.streetSign) {
+        const sw = b.streetSign.length * 5 + 4;
+        const maxLeftW = Math.max(0, doorX - sx - 6);
+        if (sw <= maxLeftW) {
+          ctx.fillStyle = '#1c3b63';
+          ctx.fillRect(sx + 3, GROUND_Y - 11, sw, 7);
+          ctx.fillStyle = '#9ac0e8';
+          ctx.fillRect(sx + 3, GROUND_Y - 12, sw, 1);
+          drawPixelText(b.streetSign, sx + 5, GROUND_Y - 10, '#eef4ff', 1, 'left');
+        }
+      }
+
+      // Notice/bulletin board near entrance with pinned paper flyers
+      if (b.hasNoticeBoard) {
+        const nbx = doorX + 26;
+        const nby = GROUND_Y - 17;
+        ctx.fillStyle = '#2d3b4d';
+        ctx.fillRect(nbx, nby, 15, 11);
+        ctx.fillStyle = '#1b2636';
+        ctx.fillRect(nbx + 1, nby + 1, 13, 9);
+        ctx.fillStyle = '#f2e8c9';
+        ctx.fillRect(nbx + 2, nby + 2, 4, 5);
+        ctx.fillStyle = '#ffe599';
+        ctx.fillRect(nbx + 7, nby + 2, 5, 4);
+        ctx.fillStyle = '#ffb3ba';
+        ctx.fillRect(nbx + 8, nby + 7, 4, 2);
+      }
+
+      // Windows (heart of the game!)
+      for (const win of b.windows) {
+        const wx = Math.round(win.x - state.camX);
+        const wy = win.y;
+        // Soft colored bounce light on concrete around lit windows
+        if (win.lit) {
+          drawPixelGlow(wx + win.w / 2, wy + win.h / 2, 22, COLORS[win.color].glow, 0.24);
+        }
+        // Outer window frame
+        ctx.fillStyle = '#1b2b40';
+        ctx.fillRect(wx - 2, wy - 2, win.w + 4, win.h + 4);
+        // Interior scene
+        drawWindowInterior(win, wx, wy, win.w, win.h, state.time);
+        // Snow-dusted sill
+        ctx.fillStyle = '#5a7391';
+        ctx.fillRect(wx - 3, wy + win.h + 1, win.w + 6, 2);
+        ctx.fillStyle = '#bfd6ee';
+        ctx.fillRect(wx - 2, wy + win.h + 1, win.w + 4, 1);
+
+        // Optional corrugated balcony railings with festive draped garland
+        if (win.hasBalcony) {
+          ctx.fillStyle = '#24364c';
+          ctx.fillRect(wx - 3, wy + win.h - 4, win.w + 6, 6);
+          ctx.fillStyle = '#6f8fae';
+          ctx.fillRect(wx - 3, wy + win.h - 4, win.w + 6, 1);
+          for (let bx = wx - 1; bx < wx + win.w + 2; bx += 3) {
+            ctx.fillStyle = '#3f5773';
+            ctx.fillRect(bx, wy + win.h - 3, 1, 5);
+          }
+          if (win.lit) {
+            const gCols = ['#ff4d5a', '#ffd466', '#4ee3cf', '#c47aff'];
+            for (let gx = 0; gx < win.w + 4; gx += 4) {
+              const gy = wy + win.h - 2 + (gx % 8 === 0 ? 0 : 1);
+              ctx.fillStyle = gCols[(Math.floor(gx / 4) + Math.floor(state.time * 3)) % 4];
+              ctx.fillRect(wx - 2 + gx, gy, 2, 2);
+            }
+          }
+        }
+
+        // Flash overlay when just lit/charged
+        if (win.flash > 0) {
+          ctx.fillStyle = `rgba(255,248,220,${(win.flash * 0.55).toFixed(3)})`;
+          ctx.fillRect(wx - 2, wy - 2, win.w + 4, win.h + 4);
+        }
+      }
+    }
+
+    // 7. Garland combo glowing pixel threads between consecutively lit windows
+    for (const g of state.garlands) {
+      const x1 = g.x1 - state.camX, x2 = g.x2 - state.camX;
+      if (Math.max(x1, x2) < -20 || Math.min(x1, x2) > W + 20) continue;
+      const dist = Math.hypot(x2 - x1, g.y2 - g.y1);
+      const steps = Math.max(10, Math.min(44, Math.floor(dist / 4)));
+      const sag = Math.min(20, dist * 0.14);
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const px = Math.round(x1 + (x2 - x1) * t);
+        const py = Math.round(g.y1 + (g.y2 - g.y1) * t + Math.sin(t * Math.PI) * sag);
+        ctx.fillStyle = '#182436';
+        ctx.fillRect(px, py, 1, 1);
+        if (i % 3 === 0) {
+          const bulbColors = ['#ffd466', '#ff4d5a', '#4ee3cf', '#c47aff'];
+          const bc = bulbColors[(i + Math.floor(state.time * 4)) % 4];
+          ctx.fillStyle = bc;
+          ctx.fillRect(px, py, 2, 2);
+        }
+      }
+    }
+
+    // 8. World-locked snowy courtyard sidewalk & promenade (buildings & walkers stay firmly grounded!)
+    const camI = Math.round(state.camX);
+    ctx.fillStyle = '#334d6e';
+    ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+
+    // Base snowbank along building fronts with world-locked curb seams
+    ctx.fillStyle = '#6c8ab0';
+    ctx.fillRect(0, GROUND_Y - 1, W, 6);
+    ctx.fillStyle = '#9bb8d6';
+    ctx.fillRect(0, GROUND_Y - 2, W, 2);
+
+    // Smooth packed-snow footpath band
+    ctx.fillStyle = '#476182';
+    ctx.fillRect(0, GROUND_Y + 4, W, 24);
+    ctx.fillStyle = '#7391b5';
+    ctx.fillRect(0, GROUND_Y + 7, W, 15);
+    ctx.fillStyle = '#94b3d4';
+    ctx.fillRect(0, GROUND_Y + 7, W, 2);
+
+    // Crisp world-locked concrete slab joints, gentle snow patches & footprints
+    const slabW = 36;
+    const firstSlab = -((camI % slabW) + slabW) % slabW;
+    for (let sx = firstSlab; sx < W; sx += slabW) {
+      // Curb joint line
+      ctx.fillStyle = '#4f6c8f';
+      ctx.fillRect(sx, GROUND_Y + 4, 1, 18);
+      // Soft snow patch along edge
+      ctx.fillStyle = '#a6c2de';
+      ctx.fillRect(sx + 6, GROUND_Y + 2, 12, 2);
+      // Subtle footprints in the snow anchored to world space
+      ctx.fillStyle = '#5a789c';
+      ctx.fillRect(sx + 10, GROUND_Y + 12, 2, 1);
+      ctx.fillRect(sx + 18, GROUND_Y + 14, 2, 1);
+      ctx.fillRect(sx + 26, GROUND_Y + 12, 2, 1);
+    }
+
+    // World-locked foreground snowbank edge at very bottom
+    ctx.fillStyle = '#334d6e';
+    ctx.fillRect(0, GROUND_Y + 26, W, H - (GROUND_Y + 26));
+    ctx.fillStyle = '#5c7a9e';
+    ctx.fillRect(0, GROUND_Y + 26, W, 2);
+    const driftW = 48;
+    const firstDrift = -((camI % driftW) + driftW) % driftW;
+    for (let dx = firstDrift; dx < W; dx += driftW) {
+      ctx.fillStyle = '#89a7c7';
+      ctx.fillRect(dx + 4, GROUND_Y + 25, 22, 2);
+      ctx.fillRect(dx + 10, GROUND_Y + 24, 10, 1);
+    }
+
+    // 9. Courtyard Props (strictly inside gaps!)
+    for (const p of world.props) {
+      const sx = Math.round(p.x - state.camX);
+      if (sx < -80 || sx > W + 80) continue;
+
+      if (p.type === 'kiosk') {
+        const kw = p.w, kh = 34;
+        const ky = GROUND_Y - kh;
+        // Mosaic base panel (inspired by images (1).jpg blue-slate Soviet kiosk!)
+        ctx.fillStyle = '#334d73';
+        ctx.fillRect(sx, ky, kw, kh);
+        fillDitherRect(sx + 2, ky + 16, kw - 4, 16, '#486a99', 0.35);
+        // Side 2.5D bevel
+        ctx.fillStyle = '#20314a';
+        ctx.fillRect(sx + kw, ky + 3, 6, kh - 3);
+        // Roof & snow
+        ctx.fillStyle = '#223247';
+        ctx.fillRect(sx - 3, ky - 4, kw + 10, 6);
+        ctx.fillStyle = '#c4daf0';
+        ctx.fillRect(sx - 3, ky - 5, kw + 10, 2);
+
+        if (p.lit) {
+          // Warm glowing showcase window
+          drawPixelGlow(sx + kw / 2, ky + 14, 28, '255,196,86', 0.30);
+          drawPixelGlow(sx + kw / 2, GROUND_Y + 4, 24, '255,186,80', 0.20);
+          ctx.fillStyle = '#c97b28';
+          ctx.fillRect(sx + 4, ky + 8, kw - 8, 12);
+          ctx.fillStyle = '#ffe599';
+          ctx.fillRect(sx + 6, ky + 10, kw - 12, 8);
+          // Cute ginger cat silhouette sitting in center of showcase!
+          ctx.fillStyle = p.catColor;
+          ctx.fillRect(sx + Math.floor(kw / 2) - 2, ky + 14, 4, 4);
+          ctx.fillRect(sx + Math.floor(kw / 2) - 2, ky + 12, 3, 2);
+        } else {
+          // Unlit kiosk — cold glass with soft pulsing gold hint so player knows it can be lit!
+          const pulse = 0.45 + 0.4 * Math.sin(state.time * 4.5 + p.x * 0.1);
+          ctx.fillStyle = '#142236';
+          ctx.fillRect(sx + 4, ky + 8, kw - 8, 12);
+          ctx.fillStyle = `rgba(255,212,102,${pulse.toFixed(3)})`;
+          ctx.fillRect(sx + 3, ky + 7, kw - 6, 1);
+          ctx.fillRect(sx + 3, ky + 20, kw - 6, 1);
+          ctx.fillRect(sx + 3, ky + 7, 1, 14);
+          ctx.fillRect(sx + kw - 4, ky + 7, 1, 14);
+          // Sleepy dark cat outline
+          ctx.fillStyle = '#2d3f57';
+          ctx.fillRect(sx + Math.floor(kw / 2) - 2, ky + 15, 4, 3);
+        }
+        // Mullions
+        ctx.fillStyle = '#3a2a24';
+        ctx.fillRect(sx + Math.floor(kw / 2) - 8, ky + 8, 1, 12);
+        ctx.fillRect(sx + Math.floor(kw / 2) + 8, ky + 8, 1, 12);
+
+        // Signboard text dynamically sized to label
+        const signW = Math.max(kw + 2, p.label.length * 5 + 4);
+        const signLeft = Math.round(sx + kw / 2 - signW / 2);
+        ctx.fillStyle = '#182538';
+        ctx.fillRect(signLeft, ky - 11, signW, 7);
+        ctx.fillStyle = p.lit ? '#486a99' : '#26384f';
+        ctx.fillRect(signLeft, ky - 12, signW, 1);
+        drawPixelText(p.label, sx + kw / 2, ky - 10, p.lit ? '#ffd466' : '#7ea2c9', 1, 'center');
+        if (p.flash > 0) {
+          ctx.fillStyle = `rgba(255,244,200,${(p.flash * 0.55).toFixed(3)})`;
+          ctx.fillRect(sx - 2, ky - 4, kw + 4, kh + 4);
+        }
+      } else if (p.type === 'metro') {
+        // Rare Soviet Metro Entrance pavilion with glowing red «М»!
+        const mw = p.w, mh = 22;
+        const my = GROUND_Y - mh;
+        // Side 2.5D bevel
+        ctx.fillStyle = '#243140';
+        ctx.fillRect(sx + mw, my + 2, 5, mh - 2);
+        // Concrete/granite pavilion frame
+        ctx.fillStyle = '#475769';
+        ctx.fillRect(sx, my, mw, mh);
+        // Snow-capped overhanging flat canopy
+        ctx.fillStyle = '#2b394a';
+        ctx.fillRect(sx - 3, my - 3, mw + 9, 4);
+        ctx.fillStyle = '#c4daf0';
+        ctx.fillRect(sx - 3, my - 4, mw + 9, 2);
+        // Warm glowing underground stairs opening
+        ctx.fillStyle = '#181410';
+        ctx.fillRect(sx + 6, my + 5, mw - 12, mh - 5);
+        drawPixelGlow(sx + mw / 2, GROUND_Y - 8, 22, '255,198,96', 0.28);
+        ctx.fillStyle = '#ffe599';
+        ctx.fillRect(sx + 10, my + 6, mw - 20, 3);
+        // Steel descending stair steps hint
+        ctx.fillStyle = '#4d3a24';
+        ctx.fillRect(sx + 9, GROUND_Y - 8, mw - 18, 2);
+        ctx.fillRect(sx + 12, GROUND_Y - 5, mw - 24, 2);
+        ctx.fillRect(sx + 15, GROUND_Y - 2, mw - 30, 2);
+        // Handrails
+        ctx.fillStyle = '#8fa3b8';
+        ctx.fillRect(sx + 14, GROUND_Y - 12, 1, 10);
+        ctx.fillRect(sx + mw - 15, GROUND_Y - 12, 1, 10);
+        // Iconic glowing red neon «М» sign standing proud on roof!
+        const mx = sx + Math.floor(mw / 2);
+        const msy = my - 13;
+        drawPixelGlow(mx, msy + 4, 16, '255,55,65', 0.34);
+        ctx.fillStyle = '#ff3344';
+        ctx.fillRect(mx - 5, msy, 2, 9);
+        ctx.fillRect(mx + 3, msy, 2, 9);
+        ctx.fillRect(mx - 3, msy + 2, 2, 2);
+        ctx.fillRect(mx + 1, msy + 2, 2, 2);
+        ctx.fillRect(mx - 1, msy + 4, 2, 3);
+      } else if (p.type === 'garage') {
+        const gw = p.w, gh = 26;
+        const gy = GROUND_Y - gh;
+        ctx.fillStyle = '#3c4c5c';
+        ctx.fillRect(sx, gy, gw, gh);
+        ctx.fillStyle = '#25313d';
+        ctx.fillRect(sx + gw, gy + 2, 5, gh - 2);
+        // Snow roof
+        ctx.fillStyle = '#b4cee8';
+        ctx.fillRect(sx - 2, gy - 2, gw + 8, 2);
+        // Open dark doorway with warm hanging repair bulb!
+        ctx.fillStyle = '#181410';
+        ctx.fillRect(sx + 6, gy + 5, gw - 12, gh - 5);
+        drawPixelGlow(sx + gw / 2, gy + 12, 20, '255,190,82', 0.30);
+        // Bulb
+        ctx.fillStyle = '#fff3b8';
+        ctx.fillRect(sx + gw / 2 - 1, gy + 6, 2, 2);
+        // Car being repaired inside
+        ctx.fillStyle = '#73312f';
+        ctx.fillRect(sx + 12, GROUND_Y - 10, 22, 7);
+        ctx.fillStyle = '#4f5e6e';
+        ctx.fillRect(sx + 16, GROUND_Y - 14, 13, 4);
+        ctx.fillStyle = '#121820';
+        ctx.fillRect(sx + 14, GROUND_Y - 4, 4, 4);
+        ctx.fillRect(sx + 28, GROUND_Y - 4, 4, 4);
+      } else if (p.type === 'spruce') {
+        // Decorated New Year spruce tree (can start unlit and be ignited by flame!)
+        if (p.lit) {
+          drawPixelGlow(sx, GROUND_Y - 18, 22, '120,235,205', 0.22);
+        }
+        ctx.fillStyle = '#2d1f18';
+        ctx.fillRect(sx - 1, GROUND_Y - 5, 3, 5);
+        const tiers = [18, 14, 10, 6];
+        tiers.forEach((tw, ti) => {
+          const ty = GROUND_Y - 9 - ti * 7;
+          ctx.fillStyle = p.lit ? '#194a3d' : '#122e29';
+          ctx.fillRect(sx - Math.floor(tw / 2), ty, tw, 6);
+          ctx.fillStyle = p.lit ? '#296e59' : '#1b4039';
+          ctx.fillRect(sx - Math.floor(tw / 2) + 1, ty, tw - 2, 3);
+          ctx.fillStyle = '#9ec4e0';
+          ctx.fillRect(sx - Math.floor(tw / 2), ty, Math.min(4, tw), 1);
+          if (p.lit) {
+            const gCol = ['#ff4d5a', '#ffd466', '#4ee3cf', '#c47aff'];
+            const blink = Math.floor(state.time * 3 + ti) % 4;
+            ctx.fillStyle = gCol[blink];
+            ctx.fillRect(sx - Math.floor(tw / 3), ty + 2, 2, 2);
+            ctx.fillStyle = gCol[(blink + 2) % 4];
+            ctx.fillRect(sx + Math.floor(tw / 4), ty + 3, 2, 2);
+          } else {
+            // Subtle pulsing unlit bulb dot hinting interactivity
+            const pulse = Math.sin(state.time * 4 + ti + p.x) > 0.2;
+            ctx.fillStyle = pulse ? '#7eb0c9' : '#2d4759';
+            ctx.fillRect(sx - Math.floor(tw / 3), ty + 2, 1, 1);
+            ctx.fillRect(sx + Math.floor(tw / 4), ty + 3, 1, 1);
+          }
+        });
+        // Little star on top
+        ctx.fillStyle = p.lit ? '#ff4d5a' : '#586f87';
+        ctx.fillRect(sx - 1, GROUND_Y - 35, 3, 3);
+        if (p.flash > 0) {
+          drawPixelGlow(sx, GROUND_Y - 20, 24, '255,244,200', p.flash * 0.45);
+        }
+      } else if (p.type === 'bench') {
+        ctx.fillStyle = '#3b2820';
+        ctx.fillRect(sx, GROUND_Y - 7, 16, 3);
+        ctx.fillRect(sx + 1, GROUND_Y - 4, 2, 4);
+        ctx.fillRect(sx + 13, GROUND_Y - 4, 2, 4);
+        ctx.fillStyle = '#bdd6f0';
+        ctx.fillRect(sx, GROUND_Y - 8, 16, 1);
+      } else if (p.type === 'lamp') {
+        ctx.fillStyle = '#263447';
+        ctx.fillRect(sx, GROUND_Y - 46, 2, 46);
+        ctx.fillRect(sx - 2, GROUND_Y - 46, 8, 2);
+        ctx.fillStyle = '#fff1b8';
+        ctx.fillRect(sx + 4, GROUND_Y - 44, 3, 2);
+        // Warm streetlamp light cone & pool on snow
+        drawPixelGlow(sx + 5, GROUND_Y - 36, 22, '255,204,96', 0.24);
+        drawPixelGlow(sx + 5, GROUND_Y + 2, 18, '255,196,86', 0.20);
+      } else if (p.type === 'winterTree') {
+        drawWinterTree(sx, GROUND_Y, p.h, p.seed);
+      }
+    }
+
+    // 10. Strolling Soviet Courtyard Residents (unhurried winter walk!)
+    function drawWalkerPerson(px, py, coat, hat, scarf, dir, stepPhase, withBag = false) {
+      const bob = Math.abs(Math.sin(stepPhase)) > 0.65 ? -1 : 0;
+      const leg = Math.round(Math.sin(stepPhase) * 1.5);
+      // Soft ground shadow on snow
+      ctx.fillStyle = 'rgba(18, 30, 48, 0.35)';
+      ctx.fillRect(px - 2, py + 1, 7, 2);
+      // Boots / walking legs
+      ctx.fillStyle = '#1a1a24';
+      ctx.fillRect(px + leg, py - 2, 2, 3);
+      ctx.fillRect(px + 2 - leg, py - 2, 2, 3);
+      // Long winter coat
+      ctx.fillStyle = coat;
+      ctx.fillRect(px - 1, py - 10 + bob, 6, 8);
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillRect(px + (dir > 0 ? 4 : -1), py - 9 + bob, 1, 6);
+      // Scarf waving gently behind
+      ctx.fillStyle = scarf;
+      ctx.fillRect(px, py - 11 + bob, 4, 2);
+      ctx.fillRect(px + (dir > 0 ? -2 : 4), py - 10 + bob, 2, 2);
+      // Head & winter ushanka/knit hat
+      ctx.fillStyle = '#e8c4a6';
+      ctx.fillRect(px, py - 14 + bob, 4, 3);
+      ctx.fillStyle = hat;
+      ctx.fillRect(px - 1, py - 16 + bob, 6, 3);
+      // Optional string bag / briefcase (авоська / сумка)
+      if (withBag) {
+        ctx.fillStyle = '#b58d5b';
+        ctx.fillRect(px + (dir > 0 ? -2 : 5), py - 6 + bob, 2, 3);
+      }
+    }
+
+    // Sort walkers by Y so closer pedestrians overlap farther ones cleanly
+    const sortedWalkers = [...state.cars].sort((a, b) => a.y - b.y);
+    for (const wkr of sortedWalkers) {
+      const wx = Math.round(wkr.x - state.camX);
+      if (wx < -40 || wx > W + 40) continue;
+      const wy = wkr.y;
+      const step = state.time * 4.2 + wkr.phase;
+
+      if (wkr.kind === 'couple') {
+        drawWalkerPerson(wx - 4, wy, wkr.coat, wkr.hat, wkr.scarf, wkr.dir, step, false);
+        drawWalkerPerson(wx + 3, wy + 1, wkr.coat2, wkr.hat2, '#ffd466', wkr.dir, step + 1.1, false);
+      } else if (wkr.kind === 'sled') {
+        // Parent pulling child on wooden sled
+        drawWalkerPerson(wx, wy, wkr.coat, wkr.hat, wkr.scarf, wkr.dir, step, false);
+        const sx = wx - wkr.dir * 12;
+        // Rope
+        ctx.fillStyle = '#735b43';
+        ctx.fillRect(Math.min(wx + 1, sx + 4), wy - 4, Math.abs(wx + 1 - (sx + 4)), 1);
+        // Wooden sled
+        ctx.fillStyle = '#5c3420';
+        ctx.fillRect(sx - 2, wy - 1, 9, 2);
+        ctx.fillStyle = '#a8c2de';
+        ctx.fillRect(sx - 2, wy, 9, 1);
+        // Child in bright coat + pom-pom hat
+        ctx.fillStyle = '#ff4d5a';
+        ctx.fillRect(sx, wy - 5, 4, 4);
+        ctx.fillStyle = '#ffd466';
+        ctx.fillRect(sx + 1, wy - 8, 3, 3);
+      } else if (wkr.kind === 'dog') {
+        drawWalkerPerson(wx, wy, wkr.coat, wkr.hat, wkr.scarf, wkr.dir, step, false);
+        const dx = wx + wkr.dir * 10;
+        const dbob = Math.sin(state.time * 8 + wkr.phase) > 0 ? -1 : 0;
+        // Leash
+        ctx.fillStyle = '#2b2b36';
+        ctx.fillRect(Math.min(wx + 2, dx + 2), wy - 5, Math.abs(wx - dx), 1);
+        // Fluffy little winter dog
+        ctx.fillStyle = '#c9935d';
+        ctx.fillRect(dx, wy - 3 + dbob, 5, 3);
+        ctx.fillRect(dx + (wkr.dir > 0 ? 4 : -1), wy - 5 + dbob, 2, 2);
+        ctx.fillStyle = '#1a1a24';
+        ctx.fillRect(dx + 1, wy, 1, 1);
+        ctx.fillRect(dx + 3, wy, 1, 1);
+      } else {
+        drawWalkerPerson(wx, wy, wkr.coat, wkr.hat, wkr.scarf, wkr.dir, step, wkr.bag);
+      }
+    }
+
+    // 11. Checkpoint Red Stars (every 8 buildings — endless!)
+    for (const gs of world.stars) {
+      const gsx = Math.round(gs.x - state.camX);
+      const gsy = gs.y;
+      if (gsx > -80 && gsx < W + 80) {
+        const sp = 0.5 + 0.5 * Math.sin(state.time * 3.5);
+        drawPixelGlow(gsx, gsy, 42 + Math.round(sp * 10), gs.reached ? '255,212,102' : '255,66,76', 0.34);
+        drawPixelGlow(gsx, gsy, 22, '255,212,102', 0.38);
+        ctx.fillStyle = '#5c708a';
+        ctx.fillRect(gsx - 1, gsy + 8, 3, 18);
+        ctx.fillStyle = gs.reached ? '#ffd466' : '#ff293b';
+        ctx.fillRect(gsx - 2, gsy - 13, 4, 24);
+        ctx.fillRect(gsx - 12, gsy - 4, 24, 5);
+        ctx.fillRect(gsx - 8, gsy + 1, 16, 4);
+        ctx.fillRect(gsx - 10, gsy + 5, 6, 5);
+        ctx.fillRect(gsx + 4, gsy + 5, 6, 5);
+        ctx.fillStyle = '#ffd466';
+        ctx.fillRect(gsx - 2, gsy - 2, 4, 4);
+        ctx.fillStyle = '#fff5d1';
+        ctx.fillRect(gsx - 1, gsy - 1, 2, 2);
+      }
+    }
+
+    // 12. Collectibles (5 Soviet Relics)
+    for (const r of world.relics) {
+      if (r.collected) continue;
+      const rx = r.x - state.camX;
+      if (rx < -24 || rx > W + 24) continue;
+      drawRelic(r, rx, r.y, state.time);
+    }
+
+    // 12b. Varied winter courtyard hazards (gust / crow / icicle / snowball)
+    for (const g of world.gusts) {
+      const gx = Math.round(g.x - state.camX);
+      const gy = Math.round(g.y);
+      if (gx < -24 || gx > W + 24 || g.hitCool > 50) continue;
+
+      if (g.kind === 'crow') {
+        const wingUp = Math.sin(state.time * 14 + g.phase) > 0;
+        drawPixelGlow(gx, gy, 11, '90,120,165', 0.18);
+        // Dark winter crow flapping left
+        ctx.fillStyle = '#0d1421';
+        ctx.fillRect(gx - 5, gy - 2, 10, 4);      // body
+        ctx.fillRect(gx - 8, gy - 4, 4, 4);       // head
+        ctx.fillRect(gx + 5, gy - 1, 4, 2);       // tail
+        ctx.fillStyle = '#263854';
+        if (wingUp) {
+          ctx.fillRect(gx - 2, gy - 7, 5, 5);
+          ctx.fillRect(gx + 1, gy - 9, 4, 3);
+        } else {
+          ctx.fillRect(gx - 2, gy + 2, 5, 4);
+        }
+        ctx.fillStyle = '#c49b52'; // beak
+        ctx.fillRect(gx - 10, gy - 3, 2, 1);
+        ctx.fillStyle = '#9cd3ff'; // glint eye
+        ctx.fillRect(gx - 7, gy - 3, 1, 1);
+      } else if (g.kind === 'icicle') {
+        drawPixelGlow(gx, gy, 11, '150,230,255', 0.24);
+        ctx.fillStyle = '#8ce8ff';
+        ctx.fillRect(gx - 3, gy - 8, 6, 4);
+        ctx.fillRect(gx - 2, gy - 4, 4, 5);
+        ctx.fillRect(gx - 1, gy + 1, 2, 5);
+        ctx.fillRect(gx, gy + 6, 1, 3);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(gx - 2, gy - 7, 1, 6);
+        ctx.fillRect(gx - 1, gy - 1, 1, 3);
+      } else if (g.kind === 'snowball') {
+        drawPixelGlow(gx, gy, 12, '180,230,255', 0.26);
+        ctx.fillStyle = '#a6d2f0';
+        ctx.fillRect(gx - 5, gy - 3, 10, 6);
+        ctx.fillRect(gx - 3, gy - 5, 6, 10);
+        ctx.fillStyle = '#e8f7ff';
+        ctx.fillRect(gx - 3, gy - 3, 6, 5);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(gx - 2, gy - 3, 3, 2);
+        // Trailing frost specks
+        ctx.fillStyle = '#8ce8ff';
+        ctx.fillRect(gx + 6, gy - 1, 2, 1);
+        ctx.fillRect(gx + 9, gy + 1, 2, 1);
+      } else {
+        drawPixelGlow(gx, gy, 15, '120,215,255', 0.28);
+        const spin = state.time * 5 + g.phase;
+        ctx.fillStyle = '#dff6ff';
+        ctx.fillRect(gx - 2, gy - 2, 4, 4);
+        ctx.fillStyle = '#6ad4ff';
+        for (let i = 0; i < 6; i++) {
+          const ang = spin + (i * Math.PI * 2) / 6;
+          const px = Math.round(gx + Math.cos(ang) * 7);
+          const py = Math.round(gy + Math.sin(ang) * 7);
+          ctx.fillRect(px, py, 2, 2);
+        }
+        ctx.fillStyle = '#b8f0ff';
+        ctx.fillRect(gx - 1, gy - 1, 2, 2);
+      }
+    }
+
+    // 13. Living Flame Hero + dynamic illumination! (hidden in contemplative mode)
+    if (state.mode !== 'lose' && state.mode !== 'calm') {
+      const f = state.flame;
+      const fx = Math.round(f.x);
+      const fy = Math.round(f.y);
+      const fc = COLORS[f.color];
+      const flicker = Math.sin(state.time * 18) * 1.2;
+
+      // Dynamic light illuminating surrounding facades, snow, and windows
+      // Dims and flickers gently as sparks (lives) decrease!
+      const lifeFactor = state.sparks >= 3 ? 1 : (state.sparks === 2 ? 0.68 : 0.42);
+      const lowFlicker = state.sparks === 1 ? (0.82 + 0.18 * Math.sin(state.time * 16)) : 1;
+      const auraR = Math.round(Math.min(68, 44 + (state.level - 1) * 4) * lifeFactor * lowFlicker);
+      const auraA = Math.min(0.40, 0.28 + (state.level - 1) * 0.02) * lifeFactor * lowFlicker;
+      drawPixelGlow(fx, fy, auraR, f.slowTimer > 0 ? '140,225,255' : fc.glow, auraA);
+      drawPixelGlow(fx, fy, Math.round((20 + Math.min(10, (state.level - 1) * 2)) * lifeFactor), '255,244,200', 0.24 * lifeFactor * lowFlicker);
+
+      // Snake Mode: draw the persistent multi-colored garland tail (every collected color stays!)
+      if (state.snakeMode && state.snakeSegs.length > 0) {
+        for (let i = 0; i < state.snakeSegs.length; i++) {
+          const sg = state.snakeSegs[i];
+          const sx = Math.round(sg.x - state.camX);
+          if (sx < -16 || sx > W + 16) continue;
+          const sy = Math.round(sg.y);
+          // Map tail index from newest (head) back to oldest (tip) using persistent snakeColors!
+          const fromHead = state.snakeSegs.length - 1 - i;
+          const colKey = state.snakeColors[state.snakeColors.length - 1 - (fromHead % Math.max(1, state.snakeColors.length))] || sg.c;
+          const sc = COLORS[colKey] || fc;
+          const isBulb = (i % 3 === 0);
+          const sz = isBulb ? 6 : 4;
+          drawPixelGlow(sx, sy, isBulb ? 10 : 6, sc.glow, isBulb ? 0.24 : 0.14);
+          ctx.fillStyle = sc.deep;
+          ctx.fillRect(sx - Math.floor(sz / 2), sy - Math.floor(sz / 2), sz, sz);
+          ctx.fillStyle = sc.hex;
+          ctx.fillRect(sx - Math.floor(sz / 2) + 1, sy - Math.floor(sz / 2) + 1, Math.max(1, sz - 2), Math.max(1, sz - 2));
+          if (isBulb) {
+            ctx.fillStyle = '#fff9de';
+            ctx.fillRect(sx - 1, sy - 1, 2, 2);
+          }
+        }
+      }
+
+      // Flowing particle trail swept by headwind
+      for (let i = 0; i < f.trail.length; i++) {
+        const t = f.trail[i];
+        const age = i / f.trail.length;
+        const tx = Math.round(t.x - state.camX - (1 - age) * 16);
+        const ty = Math.round(t.y + Math.sin(state.time * 12 + i) * (1 - age) * 2);
+        const sz = Math.max(1, Math.round(age * 4));
+        ctx.fillStyle = COLORS[t.c].hex;
+        ctx.globalAlpha = age * 0.55;
+        ctx.fillRect(tx - Math.floor(sz / 2), ty - Math.floor(sz / 2), sz, sz);
+      }
+      ctx.globalAlpha = 1;
+
+      // Stretch/tilt with vertical velocity — organic teardrop pixel flame
+      const stretch = Math.min(4, Math.round(Math.abs(f.vy) * 0.04));
+      const tilt = Math.max(-2, Math.min(2, Math.round(-f.vy * 0.025)));
+      const blink = f.invuln > 0 && Math.floor(state.time * 14) % 2 === 0;
+      if (!blink) {
+        // Outer deep rim
+        ctx.fillStyle = fc.deep;
+        ctx.fillRect(fx - 4, fy - 1, 8, 5);
+        ctx.fillRect(fx - 3, fy - 4 - stretch, 6, 8 + stretch);
+        ctx.fillRect(fx - 2, fy - 6 - stretch, 4, 3);
+        ctx.fillRect(fx - 4 + tilt, fy - 8 - stretch + Math.round(flicker), 3, 3);
+        // Main vibrant flame body
+        ctx.fillStyle = fc.hex;
+        ctx.fillRect(fx - 3, fy - 1, 6, 4);
+        ctx.fillRect(fx - 2, fy - 4 - stretch, 4, 6 + stretch);
+        ctx.fillRect(fx - 3 + tilt, fy - 7 - stretch + Math.round(flicker), 2, 3);
+        // Bright warm inner core
+        ctx.fillStyle = '#fff9de';
+        ctx.fillRect(fx - 1, fy - 1, 3, 3);
+        ctx.fillRect(fx, fy - 3, 2, 2);
+      }
+    }
+
+    // 14. Spark particles
+    for (const p of state.particles) {
+      const a = 1 - p.life / p.maxLife;
+      ctx.globalAlpha = Math.max(0, a);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(Math.round(p.x - state.camX), Math.round(p.y), p.size, p.size);
+    }
+    ctx.globalAlpha = 1;
+
+    // 15. Soft drifting snowfall (tinted warm near the flame!)
+    const fwx = state.flame.x;
+    const fwy = state.flame.y;
+    const fRgb = COLORS[state.flame.color].soft;
+    for (const f of state.snow) {
+      const sx = Math.round(f.x);
+      const sy = Math.round(f.y);
+      const nearFlame = Math.hypot(sx - fwx, sy - fwy) < 42;
+      ctx.fillStyle = nearFlame ? fRgb : (f.layer === 1 ? '#dcecff' : '#7ea2c9');
+      ctx.fillRect(sx, sy, f.size, f.size);
+    }
+
+    // 16. World-space crisp pixel popups
+    for (const p of state.popups) {
+      const a = Math.min(1, (1 - p.life / p.maxLife) * 1.6);
+      ctx.globalAlpha = a;
+      drawPixelText(p.text, p.x - state.camX, p.y, p.color, p.scale, 'center', '#09101d');
+    }
+    ctx.globalAlpha = 1;
+
+    // Color-key bonus full-screen warm flash
+    if (state.flashAlpha > 0.01 && state.flashColor) {
+      ctx.fillStyle = `rgba(${state.flashColor},${state.flashAlpha.toFixed(3)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Subtle edge vignette for cozy post-Soviet noir framing
+    ctx.fillStyle = 'rgba(4, 9, 20, 0.28)';
+    ctx.fillRect(0, 0, W, 5);
+    ctx.fillRect(0, H - 5, W, 5);
+    ctx.fillRect(0, 0, 5, H);
+    ctx.fillRect(W - 5, 0, 5, H);
+
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // 8. MAIN LOOP
+  // =========================================================================
+  initAtmosphere();
+  resetGame();
+
+  let lastTs = performance.now();
+  function frame(ts) {
+    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+    lastTs = ts;
+    update(dt);
+    render();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
