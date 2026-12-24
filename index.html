@@ -179,6 +179,34 @@
     color: #ffd466;
     border-color: rgba(255, 212, 102, 0.68);
   }
+  /* Mini timer-bar chips shown ONLY on mobile (<=640px); desktop keeps classic text strip! */
+  .buff-chip {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    background: rgba(9, 16, 30, 0.72);
+    border: 1px solid rgba(110, 148, 190, 0.48);
+    padding: 2px 5px;
+    height: 18px;
+    box-sizing: border-box;
+  }
+  .buff-chip-ico {
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .buff-chip-track {
+    width: 24px;
+    height: 4px;
+    background: rgba(28, 44, 68, 0.9);
+    display: inline-block;
+    overflow: hidden;
+  }
+  .buff-chip-fill {
+    display: block;
+    height: 100%;
+    width: 100%;
+  }
 
   #muteBtn {
     pointer-events: auto;
@@ -413,6 +441,60 @@
     gap: 10px;
     justify-content: center;
     flex-wrap: wrap;
+  }
+
+  /* Main Title Menu — clean hero CTA + 3 strictly equal secondary tiles */
+  .menu-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 440px;
+    margin: 0 auto;
+  }
+  .menu-hero {
+    width: 100%;
+    padding: 13px 20px;
+    font-size: 16px;
+    letter-spacing: 2.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .menu-subgrid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+  .menu-tile {
+    width: 100%;
+    padding: 9px 6px 8px;
+    font-size: 11px;
+    letter-spacing: 0.9px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    white-space: nowrap;
+  }
+  .menu-tile-ico {
+    font-size: 15px;
+    line-height: 1;
+  }
+  .btn.kiosk {
+    background: #1f5c63;
+    border-color: #7ee8df;
+    box-shadow: 0 4px 0 #103338, 0 0 18px rgba(78, 227, 207, 0.24);
+    color: #e8fffc;
+  }
+  .btn.kiosk:hover {
+    background: #27737c;
+  }
+  @media (max-width: 420px) {
+    .menu-tile { font-size: 10px; letter-spacing: 0.4px; padding: 8px 4px 7px; }
+    .menu-tile-ico { font-size: 14px; }
   }
 
   /* Minimal HUD for Native Main-Canvas Classic Snake («ЗМЕЙКА») */
@@ -659,8 +741,127 @@
   }
 
   @media (max-width: 640px) {
-    .hud-box { font-size: 11px; padding: 4px 7px; gap: 5px; }
-    .energy-wrap { width: 64px; height: 9px; }
+    /* Mobile-only strictly aligned full-width HUD (desktop >640px untouched!) */
+    #hud {
+      top: max(6px, env(safe-area-inset-top));
+      left: 0;
+      right: 0;
+      transform: none;
+      width: 100%;
+      padding: 0 6px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1.45fr;
+      grid-template-rows: 28px 28px;
+      align-items: stretch;
+      gap: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    #hud > .hud-group {
+      display: contents;
+    }
+    #hud .hud-box {
+      height: 28px;
+      font-size: 11.5px;
+      padding: 0 7px;
+      gap: 4px;
+      white-space: nowrap;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Row 1: Lives (col 1) + Warmth bar (col 2..3 stretched) + Square buttons (col 4 right-aligned) */
+    #hud > .hud-group:nth-child(1) > .hud-box:nth-child(1) {
+      grid-row: 1;
+      grid-column: 1;
+      justify-content: center;
+    }
+    #hud > .hud-group:nth-child(1) > .hud-box:nth-child(2) {
+      grid-row: 1;
+      grid-column: 2 / 4;
+      justify-content: center;
+      padding: 0 6px;
+    }
+    .energy-wrap { width: 100%; height: 10px; flex: 1; min-width: 36px; }
+
+    #pauseBtn, #muteBtn, #vibBtn {
+      grid-row: 1;
+      grid-column: 4;
+      justify-self: end;
+      width: 28px !important;
+      height: 28px !important;
+      padding: 0 !important;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px !important;
+      line-height: 1 !important;
+      box-sizing: border-box;
+    }
+    #pauseBtn { margin-right: 32px; }
+    #muteBtn  { margin-right: 0; }
+    #vibBtn   { margin-right: 0; }
+    #hud:has(#vibBtn[style*="inline"]) #pauseBtn { margin-right: 64px; }
+    #hud:has(#vibBtn[style*="inline"]) #muteBtn  { margin-right: 32px; }
+
+    /* Row 2: 4 flush equal-height stat cells filling 100% width */
+    #hud > .hud-group:nth-child(2) > .hud-box:nth-child(1) {
+      grid-row: 2;
+      grid-column: 1;
+    }
+    #hud > .hud-group:nth-child(2) > .hud-box:nth-child(2) {
+      grid-row: 2;
+      grid-column: 2;
+    }
+    #hud > .hud-group:nth-child(2) > .hud-box:nth-child(3) {
+      grid-row: 2;
+      grid-column: 3;
+    }
+    #hud > .hud-group:nth-child(2) > .hud-box:nth-child(4) {
+      grid-row: 2;
+      grid-column: 4;
+      justify-content: flex-end;
+      padding-right: 9px;
+    }
+    #relicCountVal, #levelVal, #districtVal {
+      display: inline-block;
+      min-width: 1.5ch;
+      text-align: center;
+    }
+    #scoreVal {
+      display: inline-block;
+      text-align: right;
+    }
+
+    /* Row 3 (dynamic effects): compact & subtle so they don't dominate the sky! */
+    #comboBox, #snakeBox, #buffsBox {
+      position: absolute;
+      height: 20px !important;
+      font-size: 10px !important;
+      padding: 0 7px !important;
+      justify-content: center;
+      background: rgba(9, 16, 30, 0.56) !important;
+      border-width: 1px !important;
+      box-shadow: none !important;
+    }
+    #comboBox { top: 64px; left: 6px; border-color: rgba(255, 212, 102, 0.42) !important; }
+    #snakeBox { top: 64px; right: 6px; border-color: rgba(196, 122, 255, 0.42) !important; }
+    #buffsBox .buff-desktop-txt { display: none; }
+    #buffsBox .buff-chip[data-active="1"] { display: inline-flex; }
+    #buffsBox {
+      top: 88px;
+      left: 6px;
+      height: auto !important;
+      padding: 0 !important;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      display: flex;
+      gap: 4px;
+    }
+
     .legend { grid-template-columns: 1fr; }
     .card { padding: 18px 16px 16px; }
     .stats-grid { gap: 7px; }
@@ -740,11 +941,13 @@
         <div class="legend-item"><span class="dot" style="background:#8ce8ff;"></span>Остерегайтесь ледяных вихрей!</div>
         <div class="legend-item"><span class="dot" style="background:#4ee3cf;"></span>Зажигайте ёлки, ларьки и качайтесь</div>
       </div>
-      <div class="btn-row">
-        <button class="btn" id="startBtn" type="button">ПОЛЕТЕЛИ</button>
-        <button class="btn m3" id="startWsBtn" type="button">≈ ЗМЕЙКА</button>
-        <button class="btn calm" id="startCalmBtn" type="button">☽ ПРОГУЛКА</button>
-        <button class="btn calm" id="openShopBtn" type="button">★ КИОСК</button>
+      <div class="menu-actions">
+        <button class="btn menu-hero" id="startBtn" type="button"><span>▶</span><span>ПОЛЕТЕЛИ</span></button>
+        <div class="menu-subgrid">
+          <button class="btn m3 menu-tile" id="startWsBtn" type="button"><span class="menu-tile-ico">≈</span><span>ЗМЕЙКА</span></button>
+          <button class="btn calm menu-tile" id="startCalmBtn" type="button"><span class="menu-tile-ico">☽</span><span>ПРОГУЛКА</span></button>
+          <button class="btn kiosk menu-tile" id="openShopBtn" type="button"><span class="menu-tile-ico">★</span><span>КИОСК</span></button>
+        </div>
       </div>
       <div class="best-pill" id="titleBest" style="display:none;">РЕКОРД: 0</div>
       <div class="hint">Управление: Мышь / Палец / Стрелки ↑↓ (или W/S) · Пробел — начать</div>
@@ -2796,9 +2999,13 @@
     state.mode = 'title';
   });
 
+  function formatScore(n) {
+    return Math.round(Number(n) || 0).toLocaleString('ru-RU');
+  }
+
   if (state.bestScore > 0) {
     titleBest.style.display = 'inline-block';
-    titleBest.textContent = `РЕКОРД: ${state.bestScore}`;
+    titleBest.textContent = `РЕКОРД: ${formatScore(state.bestScore)}`;
   }
 
   const TRAIL_DEFS = [
@@ -3106,7 +3313,7 @@
       localStorage.setItem('ogonek1991_best', String(state.bestScore));
       isNewRecord = true;
       titleBest.style.display = 'inline-block';
-      titleBest.textContent = `РЕКОРД: ${state.bestScore}`;
+      titleBest.textContent = `РЕКОРД: ${formatScore(state.bestScore)}`;
     }
 
     if (state.snakeMode) {
@@ -3116,15 +3323,15 @@
       }
       document.getElementById('endStamp').textContent = `ЗМЕЙКА · КВАРТАЛ ${state.district}`;
       document.getElementById('endTitle').textContent = 'ХВОСТ ПОГАС';
-      document.getElementById('endSubtitle').textContent = `МАКС. ХВОСТ: ${state.maxSnakeLen} · РЕКОРД: ${state.snakeBest}`;
+      document.getElementById('endSubtitle').textContent = `МАКС. ХВОСТ: ${state.maxSnakeLen} · РЕКОРД: ${formatScore(state.snakeBest)}`;
     } else {
       document.getElementById('endStamp').textContent = isNewRecord
         ? `НОВЫЙ РЕКОРД · КВАРТАЛ ${state.district}`
         : `ОТКРЫТКА · КВАРТАЛ ${state.district}`;
       document.getElementById('endTitle').textContent = 'ИСКРА УГАСЛА';
-      document.getElementById('endSubtitle').textContent = `УРОВЕНЬ ${state.level} · РЕКОРД: ${state.bestScore}`;
+      document.getElementById('endSubtitle').textContent = `УРОВЕНЬ ${state.level} · РЕКОРД: ${formatScore(state.bestScore)}`;
     }
-    document.getElementById('statScore').textContent = state.score;
+    document.getElementById('statScore').textContent = formatScore(state.score);
     document.getElementById('statLit').textContent = state.litCount;
     document.getElementById('statGarland').textContent = state.maxCombo;
     document.getElementById('statExtra').textContent = `${state.district} · ${state.litPropsCount}`;
@@ -3147,7 +3354,7 @@
     energyFill.style.backgroundColor = col.hex;
     colorChip.style.backgroundColor = col.hex;
     colorChip.style.color = col.hex;
-    scoreVal.textContent = state.score;
+    scoreVal.textContent = formatScore(state.score);
     relicCountVal.textContent = state.relicsCount;
     districtVal.textContent = state.district;
     levelVal.textContent = state.level;
@@ -3169,18 +3376,56 @@
     } else {
       snakeBox.style.display = 'none';
     }
-    // Live active relic buffs strip in top HUD
+    // Live active relic buffs: classic text strip on desktop (>640px), mini timer bars on mobile (<=640px)!
     const bf = state.buffs;
+    if (!buffsBox._chips) {
+      const defs = [
+        { k: 'doubleScore', max: 8, ico: '×2', label: '×2',     col: '#ffd466' },
+        { k: 'slowTime',    max: 7, ico: '◔',  label: 'СЛОУ',   col: '#c47aff' },
+        { k: 'shield',      max: 8, ico: '◈',  label: 'ЩИТ',    col: '#4ee3cf' },
+        { k: 'peace',       max: 9, ico: '✧',  label: 'МИР',    col: '#9ad6ff' },
+        { k: 'radiance',    max: 7, ico: '★',  label: 'СИЯНИЕ', col: '#ff6b77' },
+        { k: 'warmth',      max: 8, ico: '☀',  label: 'ТЕПЛО',  col: '#ff9b47' },
+      ];
+      buffsBox.textContent = '';
+      const dTxt = document.createElement('span');
+      dTxt.className = 'buff-desktop-txt';
+      buffsBox.appendChild(dTxt);
+      buffsBox._desktopTxt = dTxt;
+      buffsBox._chips = defs.map(d => {
+        const el = document.createElement('div');
+        el.className = 'buff-chip';
+        el.dataset.active = '0';
+        const ico = document.createElement('span');
+        ico.className = 'buff-chip-ico';
+        ico.style.color = d.col;
+        ico.textContent = d.ico;
+        const track = document.createElement('span');
+        track.className = 'buff-chip-track';
+        const fill = document.createElement('span');
+        fill.className = 'buff-chip-fill';
+        fill.style.background = d.col;
+        track.appendChild(fill);
+        el.appendChild(ico);
+        el.appendChild(track);
+        buffsBox.appendChild(el);
+        return { k: d.k, max: d.max, label: d.label, el, fill };
+      });
+    }
     const activeLabels = [];
-    if (bf.doubleScore > 0) activeLabels.push(`×2 ${Math.ceil(bf.doubleScore)}с`);
-    if (bf.slowTime > 0)    activeLabels.push(`СЛОУ ${Math.ceil(bf.slowTime)}с`);
-    if (bf.shield > 0)      activeLabels.push(`ЩИТ ${Math.ceil(bf.shield)}с`);
-    if (bf.peace > 0)       activeLabels.push(`МИР ${Math.ceil(bf.peace)}с`);
-    if (bf.radiance > 0)    activeLabels.push(`СИЯНИЕ ${Math.ceil(bf.radiance)}с`);
-    if (bf.warmth > 0)      activeLabels.push(`ТЕПЛО ${Math.ceil(bf.warmth)}с`);
+    for (const c of buffsBox._chips) {
+      const val = bf[c.k] || 0;
+      if (val > 0) {
+        activeLabels.push(`${c.label} ${Math.ceil(val)}с`);
+        c.el.dataset.active = '1';
+        c.fill.style.width = `${Math.max(4, Math.min(100, (val / c.max) * 100)).toFixed(1)}%`;
+      } else {
+        c.el.dataset.active = '0';
+      }
+    }
     if (activeLabels.length > 0) {
       buffsBox.style.display = 'flex';
-      buffsBox.textContent = activeLabels.join(' · ');
+      buffsBox._desktopTxt.textContent = activeLabels.join(' · ');
     } else {
       buffsBox.style.display = 'none';
     }
@@ -5292,10 +5537,10 @@
     document.getElementById('wsEndTitle').textContent = isWin ? 'ВЕСЬ ДОМ ЗАЖЖЁН!' : 'СВЕТ ПОГАС';
     document.getElementById('wsEndSubtitle').textContent = isWin
       ? 'КАЖДОЕ ОКНО СОГРЕТО'
-      : (isNewBest ? `НОВЫЙ РЕКОРД: ${ws.score}` : 'ПОПРОБУЙТЕ ЕЩЁ РАЗ');
-    document.getElementById('wsEndScore').textContent = ws.score;
+      : (isNewBest ? `НОВЫЙ РЕКОРД: ${formatScore(ws.score)}` : 'ПОПРОБУЙТЕ ЕЩЁ РАЗ');
+    document.getElementById('wsEndScore').textContent = formatScore(ws.score);
     document.getElementById('wsEndLen').textContent = ws.snake.length;
-    document.getElementById('wsEndBest').textContent = ws.best;
+    document.getElementById('wsEndBest').textContent = formatScore(ws.best);
     document.getElementById('wsEndCaught').textContent = Math.max(0, ws.snake.length - 3);
     wsEndOverlay.classList.remove('hidden');
   }
@@ -5326,9 +5571,9 @@
   }
 
   function wsSyncHUD() {
-    wsScoreEl.textContent = ws.score;
+    wsScoreEl.textContent = formatScore(ws.score);
     wsLenEl.textContent = ws.snake.length;
-    wsBestEl.textContent = ws.best;
+    wsBestEl.textContent = formatScore(ws.best);
   }
 
   function wsStep() {
@@ -5348,9 +5593,9 @@
         ws.best = ws.score;
         isNewBest = true;
         localStorage.setItem('ogonek1991_wsnake_best', String(ws.best));
-        wsMsgEl.textContent = `НОВЫЙ РЕКОРД: ${ws.score}! Нажмите «ЗАНОВО».`;
+        wsMsgEl.textContent = `НОВЫЙ РЕКОРД: ${formatScore(ws.score)}! Нажмите «ЗАНОВО».`;
       } else {
-        wsMsgEl.textContent = `Конец игры! Счёт: ${ws.score}. Нажмите «ЗАНОВО».`;
+        wsMsgEl.textContent = `Конец игры! Счёт: ${formatScore(ws.score)}. Нажмите «ЗАНОВО».`;
       }
       wsSyncHUD();
       wsShowEndCard(false, isNewBest);
