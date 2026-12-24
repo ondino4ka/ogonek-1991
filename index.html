@@ -414,6 +414,85 @@
     flex-wrap: wrap;
   }
 
+  /* Minimal HUD for Native Main-Canvas Classic Snake («ЗМЕЙКА») */
+  #wsOverlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 8;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom));
+  }
+  #wsOverlay.hidden { display: none; }
+  .ws-top {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    pointer-events: auto;
+  }
+  .ws-stat {
+    background: rgba(9, 16, 30, 0.84);
+    border: 2px solid rgba(110, 148, 190, 0.62);
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #ffd466;
+    white-space: nowrap;
+  }
+  .ws-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    pointer-events: auto;
+  }
+  .ws-msg {
+    background: rgba(9, 16, 30, 0.78);
+    border: 1px solid rgba(110, 148, 190, 0.45);
+    padding: 3px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #ffd466;
+    text-align: center;
+  }
+  .ws-dpad {
+    display: none;
+    grid-template-columns: repeat(3, 44px);
+    grid-template-rows: repeat(2, 40px);
+    gap: 6px;
+    justify-content: center;
+  }
+  .ws-dpad button {
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    background: rgba(16, 28, 52, 0.88);
+    border: 2px solid #486487;
+    color: #eef4ff;
+  }
+  .ws-dpad button:active { background: #36527d; border-color: #ffd466; }
+  @media (pointer: coarse), (max-width: 720px) {
+    .ws-dpad { display: grid; }
+  }
+  .ws-btn-sm {
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    background: rgba(9, 16, 30, 0.84);
+    border: 2px solid rgba(110, 148, 190, 0.62);
+    color: #d7e6f8;
+    letter-spacing: 0.6px;
+  }
+  .ws-btn-sm:hover { border-color: #ffd466; color: #ffd466; }
+
   /* Cosmetics Kiosk Overlay */
   .shop-grid {
     display: grid;
@@ -661,8 +740,9 @@
       </div>
       <div class="btn-row">
         <button class="btn" id="startBtn" type="button">ЗАЖЕЧЬ ДВОР</button>
-        <button class="btn m3" id="openShopBtn" type="button">★ КИОСК</button>
+        <button class="btn m3" id="startWsBtn" type="button">≈ ЗМЕЙКА</button>
         <button class="btn calm" id="startCalmBtn" type="button">☽ ПРОГУЛКА</button>
+        <button class="btn calm" id="openShopBtn" type="button">★ КИОСК</button>
       </div>
       <div class="best-pill" id="titleBest" style="display:none;">РЕКОРД: 0</div>
       <div class="hint">Управление: Мышь / Палец / Стрелки ↑↓ (или W/S) · Пробел — начать</div>
@@ -713,6 +793,56 @@
         <button class="btn m3" id="pauseMenuBtn" type="button">В МЕНЮ</button>
       </div>
       <div class="hint">Нажмите P, Esc или кнопку, чтобы вернуться</div>
+    </div>
+  </div>
+
+  <!-- Minimal transparent HUD for Native Main-Canvas Window Snake -->
+  <div id="wsOverlay" class="hidden">
+    <div class="ws-top">
+      <div class="ws-stat">СЧЁТ: <span id="wsScore">0</span></div>
+      <div class="ws-stat" style="color:#4ee3cf;">ДЛИНА: <span id="wsLen">3</span></div>
+      <div class="ws-stat" style="color:#c47aff;">РЕК: <span id="wsBest">0</span></div>
+      <button class="ws-btn-sm" id="wsRestartBtn" type="button">↻ ЗАНОВО</button>
+      <button class="ws-btn-sm" id="wsExitBtn" type="button">✕ В МЕНЮ</button>
+    </div>
+    <div class="ws-bottom">
+      <div class="ws-dpad">
+        <div></div><button type="button" data-dir="0,-1">▲</button><div></div>
+        <button type="button" data-dir="-1,0">◀</button><button type="button" data-dir="0,1">▼</button><button type="button" data-dir="1,0">▶</button>
+      </div>
+      <div class="ws-msg" id="wsMsg">Ловите свет в окнах! (Стрелки / WASD / свайп)</div>
+    </div>
+  </div>
+
+  <!-- Game Over / Victory Postcard for Window Snake -->
+  <div class="overlay hidden" id="wsEndOverlay" style="z-index:12;">
+    <div class="card" style="width:min(92vw, 420px);">
+      <div class="stamp" id="wsEndStamp">ЗМЕЙКА · 1991</div>
+      <h1 class="title" id="wsEndTitle" style="font-size:clamp(22px,4vw,30px);">СВЕТ ПОГАС</h1>
+      <div class="subtitle" id="wsEndSubtitle" style="margin-bottom:12px;">ПОПРОБУЙТЕ ЕЩЁ РАЗ</div>
+      <div class="stats-grid">
+        <div class="stat-cell">
+          <div class="stat-label">Счёт</div>
+          <div class="stat-val" id="wsEndScore">0</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">Длина</div>
+          <div class="stat-val" id="wsEndLen">3</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">Рекорд</div>
+          <div class="stat-val" id="wsEndBest">0</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">Поймано окон</div>
+          <div class="stat-val" id="wsEndCaught">0</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="wsEndRestartBtn" type="button">↻ ЗАНОВО</button>
+        <button class="btn m3" id="wsEndMenuBtn" type="button">✕ В МЕНЮ</button>
+      </div>
+      <div class="hint">Нажмите Пробел или Enter, чтобы сыграть снова</div>
     </div>
   </div>
 
@@ -2393,6 +2523,7 @@
   }, { passive: false });
 
   window.addEventListener('keydown', (e) => {
+    if (state.mode === 'wsnake') return;
     if (e.code === 'ArrowUp' || e.code === 'KeyW') { input.up = true; input.pointerActive = false; }
     if (e.code === 'ArrowDown' || e.code === 'KeyS') { input.down = true; input.pointerActive = false; }
     if ((e.code === 'KeyP' || e.code === 'Escape') && state.mode === 'playing') {
@@ -2466,6 +2597,11 @@
   });
 
   function togglePause() {
+    // Classic Window Snake uses the EXACT same world background & strolling people!
+    if (state.mode === 'wsnake') {
+      return;
+    }
+
     if (state.mode !== 'playing') return;
     state.paused = !state.paused;
     pauseOverlay.classList.toggle('hidden', !state.paused);
@@ -3008,6 +3144,11 @@
         spawnBurst(state.camX + f.x, f.y, '#ffd466', 14, 48);
         sound.playLightWindow(3);
       }
+      return;
+    }
+
+    // Classic Window Snake uses the EXACT same world background & strolling people!
+    if (state.mode === 'wsnake') {
       return;
     }
 
@@ -4618,6 +4759,11 @@
       }
     }
 
+    // Classic Window Snake building draws in the exact building layer (behind strolling people!)
+    if (state.mode === 'wsnake') {
+      wsDrawOnMainCanvas();
+    }
+
     // Sort walkers by Y so closer pedestrians overlap farther ones cleanly
     const sortedWalkers = [...state.cars].sort((a, b) => a.y - b.y);
     for (const wkr of sortedWalkers) {
@@ -4761,8 +4907,8 @@
       }
     }
 
-    // 13. Living Flame Hero + dynamic illumination! (hidden in contemplative mode)
-    if (state.mode !== 'lose' && state.mode !== 'calm') {
+    // 13. Living Flame Hero + dynamic illumination! (hidden in contemplative & native wsnake modes)
+    if (state.mode !== 'lose' && state.mode !== 'calm' && state.mode !== 'wsnake') {
       const f = state.flame;
       const fx = Math.round(f.x);
       const fy = Math.round(f.y);
@@ -4900,6 +5046,342 @@
 
     ctx.restore();
   }
+
+  // =========================================================================
+  // 8b. NATIVE MAIN-CANVAS CLASSIC WINDOW SNAKE (10x5 WINDOWS, LIVE COURTYARD!)
+  // =========================================================================
+  const WS_COLS = 10, WS_ROWS = 5;
+  const WS_CW = 30, WS_CH = 26;
+  const WS_WW = 24, WS_WH = 18;
+  const WS_BX = 78, WS_BY = 54;
+  const WS_BW = WS_COLS * WS_CW + 20;
+  const WS_BH = GROUND_Y - WS_BY;
+  const WS_OX = WS_BX + 10;
+  const WS_OY = WS_BY + 14;
+  const wsOverlay = document.getElementById('wsOverlay');
+  const wsEndOverlay = document.getElementById('wsEndOverlay');
+  const wsScoreEl = document.getElementById('wsScore');
+  const wsLenEl = document.getElementById('wsLen');
+  const wsBestEl = document.getElementById('wsBest');
+  const wsMsgEl = document.getElementById('wsMsg');
+
+  const ws = {
+    active: false,
+    dead: false,
+    snake: [],   // [{x,y,c}] — each segment keeps its OWN color permanently!
+    dir: { x: 1, y: 0 },
+    nextDir: { x: 1, y: 0 },
+    food: { x: 7, y: 2, c: 'red' },
+    score: 0,
+    best: Number(localStorage.getItem('ogonek1991_wsnake_best') || 0),
+    timer: null,
+    savedWorldBuildings: null,
+    savedWorldProps: null,
+    savedWorldCables: null,
+  };
+
+  function wsCalcSpeedMs(len) {
+    // Calm initial pace (340 ms) that gradually accelerates as the snake grows
+    return Math.max(115, Math.round(340 - Math.max(0, len - 3) * 7));
+  }
+
+  function wsShowEndCard(isWin, isNewBest) {
+    clearInterval(ws.timer);
+    ws.timer = null;
+    document.getElementById('wsEndStamp').textContent = isWin
+      ? 'ПОБЕДА · ЗИМА 1991'
+      : (isNewBest ? 'НОВЫЙ РЕКОРД · 1991' : 'ЗМЕЙКА · ЗИМА 1991');
+    document.getElementById('wsEndTitle').textContent = isWin ? 'ВЕСЬ ДОМ ЗАЖЖЁН!' : 'СВЕТ ПОГАС';
+    document.getElementById('wsEndSubtitle').textContent = isWin
+      ? 'КАЖДОЕ ОКНО СОГРЕТО'
+      : (isNewBest ? `НОВЫЙ РЕКОРД: ${ws.score}` : 'ПОПРОБУЙТЕ ЕЩЁ РАЗ');
+    document.getElementById('wsEndScore').textContent = ws.score;
+    document.getElementById('wsEndLen').textContent = ws.snake.length;
+    document.getElementById('wsEndBest').textContent = ws.best;
+    document.getElementById('wsEndCaught').textContent = Math.max(0, ws.snake.length - 3);
+    wsEndOverlay.classList.remove('hidden');
+  }
+
+  function wsSpawnFood() {
+    const empty = [];
+    for (let y = 0; y < WS_ROWS; y++) {
+      for (let x = 0; x < WS_COLS; x++) {
+        if (!ws.snake.some(s => s.x === x && s.y === y)) empty.push({ x, y });
+      }
+    }
+    if (empty.length === 0) {
+      ws.dead = true;
+      const isNewBest = ws.score > ws.best;
+      if (isNewBest) {
+        ws.best = ws.score;
+        localStorage.setItem('ogonek1991_wsnake_best', String(ws.best));
+      }
+      wsMsgEl.textContent = 'ВЕСЬ ДОМ ЗАЖЖЁН! ПОБЕДА!';
+      sound.playWin();
+      wsSyncHUD();
+      wsShowEndCard(true, isNewBest);
+      return;
+    }
+    const pick = empty[Math.floor(Math.random() * empty.length)];
+    ws.food = { x: pick.x, y: pick.y, c: COLOR_KEYS[Math.floor(Math.random() * COLOR_KEYS.length)] };
+  }
+
+  function wsSyncHUD() {
+    wsScoreEl.textContent = ws.score;
+    wsLenEl.textContent = ws.snake.length;
+    wsBestEl.textContent = ws.best;
+  }
+
+  function wsStep() {
+    if (!ws.active || ws.dead) return;
+    ws.dir = { x: ws.nextDir.x, y: ws.nextDir.y };
+    const head = ws.snake[0];
+    const nx = head.x + ws.dir.x;
+    const ny = head.y + ws.dir.y;
+
+    // Wall or self-tail collision
+    if (nx < 0 || nx >= WS_COLS || ny < 0 || ny >= WS_ROWS || ws.snake.some(s => s.x === nx && s.y === ny)) {
+      ws.dead = true;
+      sound.playHurt();
+      let isNewBest = false;
+      if (ws.score > ws.best) {
+        ws.best = ws.score;
+        isNewBest = true;
+        localStorage.setItem('ogonek1991_wsnake_best', String(ws.best));
+        wsMsgEl.textContent = `НОВЫЙ РЕКОРД: ${ws.score}! Нажмите «ЗАНОВО».`;
+      } else {
+        wsMsgEl.textContent = `Конец игры! Счёт: ${ws.score}. Нажмите «ЗАНОВО».`;
+      }
+      wsSyncHUD();
+      wsShowEndCard(false, isNewBest);
+      return;
+    }
+
+    const eating = (nx === ws.food.x && ny === ws.food.y);
+    if (eating) {
+      // ONLY the newly added HEAD segment at the very front takes the eaten window's color!
+      // All existing segments keep their positions and original colors, shifting back naturally.
+      ws.snake.unshift({ x: nx, y: ny, c: ws.food.c });
+      ws.score += 100;
+      sound.playLightWindow(Math.min(8, Math.floor(ws.snake.length / 2)));
+      const fx = WS_OX + nx * WS_CW + 12, fy = WS_OY + ny * WS_CH + 9;
+      spawnBurst(state.camX + fx, fy, COLORS[ws.food.c].hex, 16, 52);
+      spawnPopup(state.camX + fx, fy - 6, '+100', COLORS[ws.food.c].soft, 1);
+      wsMsgEl.textContent = 'ТЕПЛО ПОЙМАНО! +100';
+      wsSpawnFood();
+      wsSyncHUD();
+      if (!ws.dead) {
+        clearInterval(ws.timer);
+        ws.timer = setInterval(wsStep, wsCalcSpeedMs(ws.snake.length));
+      }
+    } else {
+      // Shift positions forward while EVERY segment keeps its OWN color!
+      for (let i = ws.snake.length - 1; i > 0; i--) {
+        ws.snake[i].x = ws.snake[i - 1].x;
+        ws.snake[i].y = ws.snake[i - 1].y;
+      }
+      ws.snake[0].x = nx;
+      ws.snake[0].y = ny;
+    }
+  }
+
+  function wsDrawOnMainCanvas() {
+    const t = state.time;
+    const bx = WS_BX, by = WS_BY, bw = WS_BW, bh = WS_BH;
+
+    // Shaded angled 2.5D side wall (matching main game exact architecture!)
+    ctx.fillStyle = '#1b2838';
+    ctx.fillRect(bx + bw, by + 5, 20, bh - 5);
+    for (let d = 0; d < 20; d++) ctx.fillRect(bx + bw + d, by + Math.floor(d * 0.35), 1, 6);
+    fillDitherRect(bx + bw, by + 6, 20, bh - 6, '#101a29', 0.38);
+
+    // Main panelka concrete facade
+    ctx.fillStyle = '#2d4157';
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = 'rgba(12,22,36,0.42)';
+    for (let py = by + 10; py < GROUND_Y - 24; py += WS_CH) ctx.fillRect(bx, py, bw, 1);
+    for (let px = bx + 28; px < bx + bw; px += 32) ctx.fillRect(px, by, 1, bh);
+    fillDitherRect(bx + 1, by + 1, bw - 2, bh - 2, '#1b2838', 0.14);
+
+    // Snow-capped roof slab, vents, antennas, red flag & СССР sign!
+    ctx.fillStyle = '#4e6682';
+    ctx.fillRect(bx - 2, by - 2, bw + 4, 4);
+    ctx.fillStyle = '#9bb8d6';
+    ctx.fillRect(bx - 2, by - 3, bw + 4, 2);
+    ctx.fillStyle = '#c9dcf0';
+    ctx.fillRect(bx - 1, by - 3, bw + 2, 1);
+    // Red flag waving
+    ctx.fillStyle = '#6d7f96'; ctx.fillRect(bx + 18, by - 20, 1, 18);
+    const fw = Math.sin(t * 4.5) > 0 ? 1 : 0;
+    ctx.fillStyle = '#d92938'; ctx.fillRect(bx + 19, by - 20, 10, 6); ctx.fillRect(bx + 29, by - 20 + fw, 3, 5);
+    ctx.fillStyle = '#ffd466'; ctx.fillRect(bx + 21, by - 19, 2, 2);
+    // TV antennas
+    ctx.fillStyle = '#182436';
+    [bx + bw - 36, bx + bw - 68].forEach(ax => {
+      ctx.fillRect(ax, by - 18, 1, 16);
+      ctx.fillRect(ax - 5, by - 16, 11, 1);
+      ctx.fillRect(ax - 4, by - 12, 9, 1);
+    });
+    // Glowing СССР sign
+    const signX = bx + Math.round(bw / 2);
+    drawPixelGlow(signX, by - 9, 18, '255,70,80', 0.22);
+    ctx.fillStyle = '#1b2638'; ctx.fillRect(signX - 14, by - 13, 28, 8);
+    drawPixelText('СССР', signX, by - 11, '#ff636e', 1, 'center', '#3b0e14');
+
+    // Entrance door at ground level
+    const dx = bx + Math.round(bw / 2) - 10;
+    ctx.fillStyle = '#182436'; ctx.fillRect(dx, GROUND_Y - 16, 20, 16);
+    ctx.fillStyle = '#384c66'; ctx.fillRect(dx - 3, GROUND_Y - 18, 26, 3);
+    ctx.fillStyle = '#a4c0de'; ctx.fillRect(dx - 3, GROUND_Y - 19, 26, 1);
+    drawPixelGlow(dx + 10, GROUND_Y - 15, 10, '255,198,96', 0.24);
+    ctx.fillStyle = '#ffd466'; ctx.fillRect(dx + 9, GROUND_Y - 15, 2, 2);
+
+    // Draw all 50 dark apartment windows
+    for (let r = 0; r < WS_ROWS; r++) {
+      for (let c = 0; c < WS_COLS; c++) {
+        const px = WS_OX + c * WS_CW;
+        const py = WS_OY + r * WS_CH;
+        ctx.fillStyle = '#1b2b40'; ctx.fillRect(px - 2, py - 2, WS_WW + 4, WS_WH + 4);
+        ctx.fillStyle = '#0c1626'; ctx.fillRect(px, py, WS_WW, WS_WH);
+        ctx.fillStyle = '#182a42'; ctx.fillRect(px + 2, py + 2, 3, 2);
+        ctx.fillStyle = '#bfd6ee'; ctx.fillRect(px - 2, py + WS_WH + 1, WS_WW + 4, 1);
+      }
+    }
+
+    // Draw the lit target window using the exact real interior style!
+    if (ws.food) {
+      const fx = WS_OX + ws.food.x * WS_CW;
+      const fy = WS_OY + ws.food.y * WS_CH;
+      const fc = COLORS[ws.food.c] || COLORS.yellow;
+      const pulse = 0.55 + 0.45 * Math.sin(t * 6);
+      drawPixelGlow(fx + WS_WW / 2, fy + WS_WH / 2, 20, fc.glow, 0.26 + pulse * 0.14);
+      drawWindowInterior({ lit: true, color: ws.food.c, scene: 0, phase: 0 }, fx, fy, WS_WW, WS_WH, t);
+    }
+
+    // Draw the multi-colored garland snake across the windows!
+    for (let i = ws.snake.length - 1; i >= 0; i--) {
+      const seg = ws.snake[i];
+      const sx = WS_OX + seg.x * WS_CW;
+      const sy = WS_OY + seg.y * WS_CH;
+      const sc = COLORS[seg.c] || COLORS.yellow;
+      const isHead = (i === 0);
+      drawPixelGlow(sx + WS_WW / 2, sy + WS_WH / 2, isHead ? 18 : 12, sc.glow, isHead ? 0.36 : 0.22);
+      ctx.fillStyle = sc.deep; ctx.fillRect(sx + 1, sy + 1, WS_WW - 2, WS_WH - 2);
+      ctx.fillStyle = sc.hex;  ctx.fillRect(sx + 2, sy + 2, WS_WW - 4, WS_WH - 4);
+      if (isHead) {
+        ctx.fillStyle = '#fff9de';
+        ctx.fillRect(sx + 7, sy + 5, 10, 8);
+      } else {
+        ctx.fillStyle = '#fff5cc';
+        ctx.fillRect(sx + 10, sy + 7, 4, 4);
+      }
+    }
+  }
+
+  function wsSetDir(dx, dy) {
+    if (!ws.active || ws.dead) return;
+    if (ws.dir.x === -dx && ws.dir.y === -dy) return;
+    ws.nextDir = { x: dx, y: dy };
+  }
+
+  function openWS() {
+    sound.unlock();
+    sound.startMusic(true);
+    titleOverlay.classList.add('hidden');
+    endOverlay.classList.add('hidden');
+    hud.classList.add('hidden');
+    pauseOverlay.classList.add('hidden');
+    upgradeOverlay.classList.add('hidden');
+    calmBar.classList.add('hidden');
+    wsEndOverlay.classList.add('hidden');
+    wsOverlay.classList.remove('hidden');
+
+    if (!ws.savedWorldBuildings) {
+      ws.savedWorldBuildings = world.buildings;
+      ws.savedWorldProps = world.props;
+      ws.savedWorldCables = world.cables;
+    }
+    // Keep the exact live sky, far panelkas, tram, sledding kids, ГСК, АЗС, snow & strolling people!
+    world.buildings = [];
+    world.props = [];
+    world.cables = [];
+    world.relics = [];
+    world.gusts = [];
+    world.stars = [];
+    state.garlands = [];
+    state.camX = 0;
+    state.mode = 'wsnake';
+    // Reposition strolling people neatly right in front of the house
+    state.cars.forEach((wkr, i) => { wkr.x = 30 + i * 90; });
+
+    ws.active = true;
+    ws.dead = false;
+    ws.score = 0;
+    ws.dir = { x: 1, y: 0 };
+    ws.nextDir = { x: 1, y: 0 };
+    ws.snake = [
+      { x: 3, y: 2, c: 'yellow' },
+      { x: 2, y: 2, c: 'yellow' },
+      { x: 1, y: 2, c: 'yellow' },
+    ];
+    wsSpawnFood();
+    wsSyncHUD();
+    wsMsgEl.textContent = 'Ловите свет в окнах! (Стрелки / WASD / свайп)';
+    clearInterval(ws.timer);
+    ws.timer = setInterval(wsStep, wsCalcSpeedMs(ws.snake.length));
+  }
+
+  function closeWS() {
+    ws.active = false;
+    clearInterval(ws.timer);
+    ws.timer = null;
+    wsEndOverlay.classList.add('hidden');
+    wsOverlay.classList.add('hidden');
+    if (ws.savedWorldBuildings) {
+      world.buildings = ws.savedWorldBuildings;
+      world.props = ws.savedWorldProps;
+      world.cables = ws.savedWorldCables;
+      ws.savedWorldBuildings = null;
+    }
+    titleOverlay.classList.remove('hidden');
+    state.mode = 'title';
+  }
+
+  document.getElementById('startWsBtn').addEventListener('click', openWS);
+  document.getElementById('wsRestartBtn').addEventListener('click', openWS);
+  document.getElementById('wsExitBtn').addEventListener('click', closeWS);
+  document.getElementById('wsEndRestartBtn').addEventListener('click', openWS);
+  document.getElementById('wsEndMenuBtn').addEventListener('click', closeWS);
+
+  document.querySelectorAll('.ws-dpad button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [dx, dy] = btn.dataset.dir.split(',').map(Number);
+      wsSetDir(dx, dy);
+    });
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (!ws.active) return;
+    if (e.code === 'ArrowUp' || e.code === 'KeyW')    { e.preventDefault(); wsSetDir(0, -1); }
+    if (e.code === 'ArrowDown' || e.code === 'KeyS')  { e.preventDefault(); wsSetDir(0, 1); }
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA')  { e.preventDefault(); wsSetDir(-1, 0); }
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); wsSetDir(1, 0); }
+    if (e.code === 'Escape') closeWS();
+    if (ws.dead && (e.code === 'Space' || e.code === 'Enter')) openWS();
+  });
+
+  let wsTouchX = 0, wsTouchY = 0;
+  wrapEl.addEventListener('touchstart', (e) => {
+    if (ws.active && e.touches[0]) { wsTouchX = e.touches[0].clientX; wsTouchY = e.touches[0].clientY; }
+  }, { passive: true });
+  wrapEl.addEventListener('touchend', (e) => {
+    if (!ws.active || !e.changedTouches[0]) return;
+    const dx = e.changedTouches[0].clientX - wsTouchX;
+    const dy = e.changedTouches[0].clientY - wsTouchY;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+    if (Math.abs(dx) > Math.abs(dy)) wsSetDir(dx > 0 ? 1 : -1, 0);
+    else wsSetDir(0, dy > 0 ? 1 : -1);
+  }, { passive: true });
 
   // =========================================================================
   // 8. MAIN LOOP
