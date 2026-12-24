@@ -2231,14 +2231,14 @@
         }
       }
     } else if (p === 4) {
-      // === 4. PANO1: КРОКОДИЛ ГЕНА С ГАРМОШКОЙ И ЧЕБУРАШКА (красно-кирпичное панно) ===
-      const bg = '#dfd6c3', brick = '#a8462c', brickDark = '#8a3620', mortar = '#c4b9a3';
+      // === 4. PANO1: КРОКОДИЛ ГЕНА С ГАРМОШКОЙ И ЧЕБУРАШКА (ночная кирпичная мозаика) ===
+      const bg = '#dfd6c3', brick = '#a8462c', brickDark = '#8a3620', eye = '#f2ece0', mortar = '#c4b9a3';
       ctx.fillStyle = bg; ctx.fillRect(x, y, mw, mh);
       // Crocodile Gena (upper-left to center)
       nrect(2, 10, 4, 8, brick);       // head crown
       nrect(2, 14, 11, 5, brick);      // long snout pointing right
-      nrect(4, 12, 2, 2, '#f2ece0');   // eye whites
-      nrect(7, 12, 2, 2, '#f2ece0');
+      nrect(4, 12, 2, 2, eye);         // eye whites
+      nrect(7, 12, 2, 2, eye);
       nrect(5, 13, 1, 1, brickDark);   // pupils
       nrect(8, 13, 1, 1, brickDark);
       nrect(3, 19, 6, 4, brick);       // neck / shoulder strap
@@ -2259,11 +2259,11 @@
       nrect(10, 68, 3, 7, brick);      // left big round ear
       nrect(15, 68, 3, 7, brick);      // right big round ear
       nrect(12, 70, 4, 6, brick);      // head
-      nrect(13, 72, 1, 1, '#f2ece0');  // eyes
-      nrect(15, 72, 1, 1, '#f2ece0');
+      nrect(13, 72, 1, 1, eye);        // eyes
+      nrect(15, 72, 1, 1, eye);
       nrect(12, 76, 4, 9, brick);      // body
       nrect(11, 85, 6, 3, brickDark);  // feet
-      // Faint brick courses
+      // Subtle weathered mortar courses
       ctx.fillStyle = mortar;
       for (let by = y + 2; by < y + mh; by += 3) ctx.fillRect(x, by, mw, 1);
     } else if (p === 5) {
@@ -2336,17 +2336,17 @@
         nrect(rx + 1, ry + 2, 1, 6, '#e04836');
       });
     } else {
-      // === 7. PANO5: КИРПИЧНЫЙ ОЛИМПИЙСКИЙ МИШКА ===
-      const bg = '#e0d7c5', brick = '#a8462c', dark = '#8a3620';
+      // === 7. PANO5: КИРПИЧНЫЙ ОЛИМПИЙСКИЙ МИШКА (ночная кирпичная палитра) ===
+      const bg = '#e0d7c5', brick = '#a8462c', dark = '#8a3620', mortar = '#c4b9a3';
       ctx.fillStyle = bg; ctx.fillRect(x, y, mw, mh);
-      // Iconic red brick diamond frieze band near the top
+      // Iconic muted brick diamond frieze band near the top
       nrect(0, 6, 18, 2, brick);
       for (let fx = 1; fx < 17; fx += 5) {
         nrect(fx, 10, 3, 4, brick);
         nrect(fx + 1, 9, 1, 6, brick);
       }
       nrect(0, 17, 18, 2, brick);
-      // Big smiling terracotta Olympic Mishka
+      // Big smiling nocturnal terracotta Olympic Mishka
       nrect(3, 28, 4, 12, brick);      // left ear
       nrect(11, 28, 4, 12, brick);     // right ear
       nrect(4, 34, 10, 26, brick);     // head
@@ -2354,7 +2354,7 @@
       // Happy crescent eyes
       nrect(5, 42, 2, 2, bg);
       nrect(11, 42, 2, 2, bg);
-      // Big cream snout & smile
+      // Muted snout & smile
       nrect(6, 48, 6, 10, bg);
       nrect(8, 50, 2, 3, dark);        // nose
       nrect(7, 54, 4, 2, dark);        // smile
@@ -2365,7 +2365,7 @@
       nrect(9, 66, 2, 2, dark);
       nrect(7, 69, 3, 2, dark);
       nrect(5, 84, 8, 6, dark);
-      ctx.fillStyle = '#c4b9a3';
+      ctx.fillStyle = mortar;
       for (let by = y + 2; by < y + mh; by += 3) ctx.fillRect(x, by, mw, 1);
     }
 
@@ -2472,9 +2472,11 @@
     const districtIdx = Math.floor(bi / 8) + 1;
     // Rare iconic Soviet & Belarusian landmarks — unlocked gradually by district!
     let archSpecial = null;
-    if (!isCheckpoint && districtIdx >= 3 && hash2(bi * 31, 97) > 0.78) {
+    if (!isCheckpoint && districtIdx >= 4 && hash2(bi * 29, 41) > 0.84) {
+      archSpecial = 'long_3_ent';
+    } else if (!isCheckpoint && districtIdx >= 3 && hash2(bi * 31, 97) > 0.78) {
       let specials = ['corn', 'ship', 'stilts', 'arch'];
-      if (districtIdx >= 4) specials = specials.concat(['cinema_october', 'mogilev_theater']);
+      if (districtIdx >= 4) specials = specials.concat(['cinema_october', 'mogilev_theater', 'long_3_ent']);
       if (districtIdx >= 5) specials = specials.concat(['gates', 'bntu_sail']);
       if (districtIdx >= 6) specials.push('brest_fortress');
       if (districtIdx >= 7) specials.push('grodno_tower');
@@ -2491,18 +2493,18 @@
     const pal = WALL_PALETTES[(bi * 3 + Math.floor(hash2(bi, 5) * WALL_PALETTES.length)) % WALL_PALETTES.length];
     const floors = isCheckpoint
       ? 6
-      : (archSpecial === 'cinema_october' ? 3 : (archSpecial === 'gomel_palace' ? 4 : (archSpecial === 'bntu_sail' ? 5 : (archSpecial === 'vitebsk_townhall' ? 5 : (archSpecial === 'brest_fortress' ? 3
+      : (archSpecial === 'long_3_ent' ? 5 : (archSpecial === 'cinema_october' ? 3 : (archSpecial === 'gomel_palace' ? 4 : (archSpecial === 'bntu_sail' ? 5 : (archSpecial === 'vitebsk_townhall' ? 5 : (archSpecial === 'brest_fortress' ? 3
         : (archSpecial === 'grodno_tower' ? 5 : (archSpecial === 'corn' ? 6 : (archSpecial === 'gates' ? 5 : (archSpecial === 'ship' ? 4
           : (archSpecial === 'stilts' ? 4 : (archSpecial === 'mogilev_theater' ? 3 : (archSpecial === 'arch' ? 4
-            : (pal.style === 'sub' ? 2 : (pal.style === 'stalinka' ? 4 + (bi % 2) : (pal.style === 'panel' ? 5 + (bi % 2) : 3 + (bi % 2))))))))))))))));
+            : (pal.style === 'sub' ? 2 : (pal.style === 'stalinka' ? 4 + (bi % 2) : (pal.style === 'panel' ? 5 + (bi % 2) : 3 + (bi % 2)))))))))))))))));
     const bw = isCheckpoint
       ? 182
-      : (archSpecial === 'cinema_october' ? 162 : (archSpecial === 'gomel_palace' ? 176 : (archSpecial === 'bntu_sail' ? 168 : (archSpecial === 'vitebsk_townhall' ? 132 : (archSpecial === 'brest_fortress' ? 148
+      : (archSpecial === 'long_3_ent' ? 328 : (archSpecial === 'cinema_october' ? 162 : (archSpecial === 'gomel_palace' ? 176 : (archSpecial === 'bntu_sail' ? 168 : (archSpecial === 'vitebsk_townhall' ? 132 : (archSpecial === 'brest_fortress' ? 148
         : (archSpecial === 'grodno_tower' ? 116 : (archSpecial === 'corn' ? 118 : (archSpecial === 'gates' ? 136 : (archSpecial === 'ship' ? 196
           : (archSpecial === 'arch' ? 168 : (archSpecial === 'mogilev_theater' ? 164 : (archSpecial === 'stilts' ? 156
             : (pal.style === 'sub' ? 98 + (bi % 2) * 14
               : (pal.style === 'stalinka' ? 148 + (bi % 2) * 20
-                : (floors >= 5 ? 128 + (bi % 3) * 24 : 112 + (bi % 3) * 18)))))))))))))));
+                : (floors >= 5 ? 128 + (bi % 3) * 24 : 112 + (bi % 3) * 18))))))))))))))));
     const gap = 88 + (bi % 4) * 12;
 
     const floorH = 26;
@@ -2512,7 +2514,7 @@
     const bh = floors * floorH + roofPad + basePad + stiltH;
     const bx = w.nextX;
     const by = GROUND_Y - bh;
-    const hasSideMosaic = (bi % 2 === 0 || isCheckpoint) && floors >= 3 && !archSpecial;
+    const hasSideMosaic = (bi % 2 === 0 || isCheckpoint) && floors >= 3 && (!archSpecial || archSpecial === 'long_3_ent');
     const depth = hasSideMosaic ? 20 : 16 + (bi % 2) * 4;
 
     const winW = 24;
@@ -2613,6 +2615,13 @@
       windows,
       antennas,
       vents,
+      icicles: (districtIdx >= 8 && !isCheckpoint && !archSpecial && hash2(bi * 19, 73) > 0.42)
+        ? Array.from({ length: 3 + (bi % 2) }, (_, idx) => ({
+            ox: 18 + idx * Math.floor((bw - 36) / Math.max(1, 2 + (bi % 2))) + Math.floor(hash2(bi, idx + 31) * 8 - 4),
+            len: 6 + Math.floor(hash2(bi + idx, 59) * 3),
+            hit: false,
+          }))
+        : [],
     };
     w.buildings.push(b);
 
@@ -2848,6 +2857,7 @@
       trail: [],
       invuln: 0,
       slowTimer: 0,
+      icicleSlowTimer: 0,
     },
   };
 
@@ -3225,6 +3235,7 @@
     state.flame.trail = [];
     state.flame.invuln = 0;
     state.flame.slowTimer = 0;
+    state.flame.icicleSlowTimer = 0;
     input.pointerY = 128;
     syncHUD();
   }
@@ -3588,6 +3599,8 @@
     const f = state.flame;
     if (f.slowTimer > 0) f.slowTimer = Math.max(0, f.slowTimer - dt);
     const slowMult = (f.slowTimer > 0 ? 0.58 : 1) * (bf.slowTime > 0 ? 0.68 : 1);
+    if (f.icicleSlowTimer > 0) f.icicleSlowTimer = Math.max(0, f.icicleSlowTimer - dt);
+    const flameMoveMult = slowMult * (f.icicleSlowTimer > 0 ? 0.42 : 1);
     const scrollSpeed = Math.min(138, 78 + (state.district - 1) * 7.5) * slowMult;
     state.camX += scrollSpeed * dt;
 
@@ -3602,12 +3615,12 @@
       f.targetY = input.pointerY;
     } else {
       const move = (input.down ? 1 : 0) - (input.up ? 1 : 0);
-      f.targetY = Math.max(24, Math.min(GROUND_Y - 14, f.targetY + move * 145 * slowMult * dt));
+      f.targetY = Math.max(24, Math.min(GROUND_Y - 14, f.targetY + move * 145 * flameMoveMult * dt));
     }
 
     const breath = Math.sin(state.time * 3.4) * 1.6;
     const dy = (f.targetY + breath) - f.y;
-    f.vy += dy * 28 * slowMult * dt;
+    f.vy += dy * 28 * flameMoveMult * dt;
     f.vy *= Math.pow(0.06, dt);
     f.y += f.vy * dt;
     f.y = Math.max(20, Math.min(GROUND_Y - 12, f.y));
@@ -3738,6 +3751,30 @@
             return;
           }
           state.energy = 50;
+        }
+      }
+    }
+
+    // Roof eave icicles (District 8+): knocking one off chills & slows the flame!
+    for (const b of world.buildings) {
+      if (!b.icicles || b.icicles.length === 0) continue;
+      if (b.x > flameWX + 24 || b.x + b.w < flameWX - 24) continue;
+      for (const ic of b.icicles) {
+        if (ic.hit) continue;
+        const ix = b.x + ic.ox;
+        const iy = b.y + 2 + ic.len / 2;
+        if (Math.abs(flameWX - ix) < 7 && Math.abs(flameWY - iy) < ic.len / 2 + 6) {
+          ic.hit = true;
+          if (bf.peace <= 0 && bf.shield <= 0) {
+            f.icicleSlowTimer = Math.max(f.icicleSlowTimer, 2.4);
+            sound.playHurt();
+            vibrate([25, 20, 35]);
+            state.shake = Math.max(state.shake, 2.2);
+            spawnBurst(ix, iy, '#8ce8ff', 10, 48);
+            spawnPopup(ix, iy - 6, 'СОСУЛЬКА! ЗАМЕДЛЕН', '#8ce8ff', 1);
+          } else {
+            spawnBurst(ix, iy, '#bfefff', 6, 36);
+          }
         }
       }
     }
@@ -4726,6 +4763,31 @@
           ctx.fillStyle = '#c9dcf0';
           ctx.fillRect(sx - 1, sy - 3, b.w + 2, 1);
         }
+
+        // Hanging roof-eave icicle clusters (delicate tapered pixel spikes!)
+        if (b.icicles && b.icicles.length > 0) {
+          for (const ic of b.icicles) {
+            if (ic.hit) continue;
+            const ix = sx + ic.ox;
+            const iy = sy + 2;
+            const h = ic.len;
+            const drawSpike = (dx, sh) => {
+              const x = ix + dx;
+              ctx.fillStyle = '#5bb3d6';
+              ctx.fillRect(x - 1, iy, 3, 2);
+              ctx.fillStyle = '#9ceeff';
+              ctx.fillRect(x - 1, iy, 2, 2);
+              ctx.fillRect(x, iy + 2, 1, Math.max(1, sh - 2));
+              ctx.fillStyle = '#eefcff';
+              ctx.fillRect(x - 1, iy, 1, 1);
+              ctx.fillRect(x, iy + Math.max(1, sh - 1), 1, 1);
+            };
+            // Tight asymmetric cluster of 3 crisp icicles
+            drawSpike(-4, Math.max(4, h - 2));
+            drawSpike(0, h);
+            drawSpike(4, Math.max(4, h - 3));
+          }
+        }
       }
 
       // Stepped elevator penthouse on tall towers + blinking red aviation beacon!
@@ -4809,9 +4871,32 @@
         drawPixelText(b.shopSign, sx + b.w / 2, shy + 2, '#ffd466', 1, 'center');
       }
 
-      // Facade entrance door (подъезд) at ground (skip on stilts/arch buildings!)
+      // Facade entrance door(s) (подъезд) at ground (skip on stilts/arch/monument landmarks!)
       const doorX = sx + Math.round(b.w / 2) - 10;
-      if (b.archSpecial !== 'stilts' && b.archSpecial !== 'arch' && b.archSpecial !== 'grodno_tower' && b.archSpecial !== 'brest_fortress' && b.archSpecial !== 'vitebsk_townhall' && b.archSpecial !== 'bntu_sail' && b.archSpecial !== 'gomel_palace' && b.archSpecial !== 'cinema_october') {
+      if (b.archSpecial === 'long_3_ent') {
+        // Long 5-story Soviet panelka with 3 evenly spaced entrances («1», «2», «3»)
+        [49, 154, 259].forEach((ox, idx) => {
+          const ex = sx + ox;
+          ctx.fillStyle = '#182436';
+          ctx.fillRect(ex, GROUND_Y - 16, 20, 16);
+          ctx.fillStyle = '#25354d';
+          ctx.fillRect(ex + 2, GROUND_Y - 14, 16, 14);
+          ctx.fillStyle = '#111b2a';
+          ctx.fillRect(ex + 9, GROUND_Y - 14, 2, 14);
+          // Concrete overhang canopy + snow cap
+          ctx.fillStyle = '#384c66';
+          ctx.fillRect(ex - 3, GROUND_Y - 18, 26, 3);
+          ctx.fillStyle = '#a4c0de';
+          ctx.fillRect(ex - 3, GROUND_Y - 19, 26, 1);
+          // Entrance number plate (1, 2, 3) + glowing bulb
+          ctx.fillStyle = '#1c3b63';
+          ctx.fillRect(ex + 13, GROUND_Y - 24, 7, 5);
+          drawPixelText(String(idx + 1), ex + 16, GROUND_Y - 24, '#eef4ff', 1, 'center');
+          drawPixelGlow(ex + 10, GROUND_Y - 15, 11, '255,198,96', 0.28);
+          ctx.fillStyle = '#ffd466';
+          ctx.fillRect(ex + 9, GROUND_Y - 15, 2, 2);
+        });
+      } else if (b.archSpecial !== 'stilts' && b.archSpecial !== 'arch' && b.archSpecial !== 'grodno_tower' && b.archSpecial !== 'brest_fortress' && b.archSpecial !== 'vitebsk_townhall' && b.archSpecial !== 'bntu_sail' && b.archSpecial !== 'gomel_palace' && b.archSpecial !== 'cinema_october') {
         ctx.fillStyle = '#182436';
         ctx.fillRect(doorX, GROUND_Y - 16, 20, 16);
         ctx.fillStyle = '#384c66';
@@ -5365,7 +5450,7 @@
       const radBoost = state.buffs.radiance > 0 ? 1.55 : 1;
       const auraR = Math.round(Math.min(88, 44 + (state.level - 1) * 4) * lifeFactor * lowFlicker * radBoost);
       const auraA = Math.min(0.46, 0.28 + (state.level - 1) * 0.02) * lifeFactor * lowFlicker;
-      const glowRgb = state.buffs.shield > 0 ? '255,155,70' : (f.slowTimer > 0 ? '140,225,255' : fc.glow);
+      const glowRgb = state.buffs.shield > 0 ? '255,155,70' : ((f.slowTimer > 0 || f.icicleSlowTimer > 0) ? '140,225,255' : fc.glow);
       drawPixelGlow(fx, fy, auraR, glowRgb, auraA);
       drawPixelGlow(fx, fy, Math.round((20 + Math.min(10, (state.level - 1) * 2)) * lifeFactor), '255,244,200', 0.24 * lifeFactor * lowFlicker);
       // Warm orange cozy shield ring while Cat buff is active
