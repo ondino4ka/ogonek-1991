@@ -447,6 +447,16 @@
   .shop-item-name { font-size: 11.5px; font-weight: 700; color: var(--gold); }
   .shop-item-meta { font-size: 10.5px; color: #b7cae3; }
   .shop-item-meta.eq { color: #4ee3cf; font-weight: 700; }
+  .shop-prev {
+    display: block;
+    width: 100%;
+    height: auto;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    background: #0a1426;
+    border: 1px solid #2b4263;
+    margin: 2px 0 4px;
+  }
 
   /* Upgrade choices postcard */
   .upgrade-grid {
@@ -2024,16 +2034,18 @@
     const windows = [];
     for (let r = 0; r < floors; r++) {
       for (let c = 0; c < cols; c++) {
-        // Skip center bottom window on arch building (carved courtyard portal!)
-        if (archSpecial === 'arch' && r === floors - 1 && c === Math.floor(cols / 2)) {
-          continue;
-        }
         // Pure monumental landmarks without standard apartment window grids
         if (archSpecial === 'mogilev_theater' || archSpecial === 'grodno_tower' || archSpecial === 'brest_fortress' || archSpecial === 'vitebsk_townhall' || archSpecial === 'bntu_sail' || archSpecial === 'gomel_palace' || archSpecial === 'cinema_october') {
           continue;
         }
         const wx = Math.round(bx + marginX + c * stepX);
         const wy = Math.round(by + roofPad + r * floorH + 5);
+        // Skip ANY ground-floor window that horizontally overlaps the centered archway portal!
+        if (archSpecial === 'arch' && r === floors - 1) {
+          const archLeft = bx + Math.floor(bw / 2) - 20;
+          const archRight = bx + Math.floor(bw / 2) + 20;
+          if (wx + winW + 3 > archLeft && wx - 3 < archRight) continue;
+        }
         const hVal = hash2(bi * 17 + c, r * 29 + 3);
         const litThreshold = Math.min(0.82, 0.66 + (districtIdx - 1) * 0.045);
         const isLit = isCheckpoint ? (r >= floors - 2 || hVal > 0.60) : (hVal > litThreshold);
@@ -2082,10 +2094,9 @@
     const roofSign = isCheckpoint
       ? `КВАРТАЛ ${districtIdx}`
       : (archSpecial === 'cinema_october' ? 'ОКТЯБРЬ'
-        : (archSpecial === 'bntu_sail' ? 'БНТУ'
-          : (archSpecial === 'vitebsk_townhall' || archSpecial === 'brest_fortress' || archSpecial === 'gomel_palace' || archSpecial === 'grodno_tower' ? null
-            : (archSpecial === 'mogilev_theater' ? 'ТЕАТР' : (archSpecial === 'gates' ? 'МИНСК' : (archSpecial === 'corn' ? 'БССР' : (archSpecial === 'ship' ? 'МИР 1991'
-              : ((bi % 2 === 1 || bi % 3 === 0) ? ROOF_SIGNS[bi % ROOF_SIGNS.length] : null))))))));
+        : (archSpecial === 'vitebsk_townhall' || archSpecial === 'brest_fortress' || archSpecial === 'gomel_palace' || archSpecial === 'grodno_tower' || archSpecial === 'bntu_sail' ? null
+          : (archSpecial === 'mogilev_theater' ? 'ТЕАТР' : (archSpecial === 'gates' ? 'МИНСК' : (archSpecial === 'corn' ? 'БССР' : (archSpecial === 'ship' ? 'МИР 1991'
+            : ((bi % 2 === 1 || bi % 3 === 0) ? ROOF_SIGNS[bi % ROOF_SIGNS.length] : null)))))));
 
     const b = {
       x: bx, y: by, w: bw, h: bh, depth,
@@ -2168,8 +2179,8 @@
         });
       }
     } else if (isMetroGap) {
-      // Rare Soviet Metro Entrance («М») — open plaza, no spruce or tree!
-      w.props.push({ type: 'metro', x: midX - 24, w: 48 });
+      // Rare Soviet Metro Entrance («М») — open plaza, starts unlit so flame can ignite «М»!
+      w.props.push({ type: 'metro', x: midX - 24, w: 48, lit: false, flash: 0 });
     } else {
       w.props.push({ type: 'garage', x: midX - 24, w: 48 });
       if (bi % 4 === 1) {
@@ -2501,16 +2512,105 @@
   const shopCoinsVal = document.getElementById('shopCoinsVal');
   const shopTrailsGrid = document.getElementById('shopTrailsGrid');
 
+  let shopPreviewRaf = null;
+  let shopPreviewCanvases = [];
+
+  function drawTrailPreview(pctx, trailId, t, pw, ph) {
+    // Dark winter night backdrop
+    pctx.fillStyle = '#091426';
+    pctx.fillRect(0, 0, pw, ph);
+    // Tiny subtle stars
+    pctx.fillStyle = '#3a5475';
+    pctx.fillRect(14, 5, 1, 1); pctx.fillRect(48, 8, 1, 1); pctx.fillRect(92, 4, 1, 1); pctx.fillRect(118, 10, 1, 1);
+
+    const fx = pw - 22;
+    const fy = Math.round(ph / 2 + Math.sin(t * 3.5) * 4);
+
+    if (trailId === 'snake') {
+      const cols = ['#ffd466', '#ff4d5a', '#4ee3cf', '#c47aff'];
+      for (let i = 0; i < 16; i++) {
+        const sx = Math.round(fx - 8 - i * 6);
+        const sy = Math.round(ph / 2 + Math.sin(t * 3.5 - i * 0.45) * 5);
+        const c = COLORS[cols[i % 4] === '#ffd466' ? 'yellow' : cols[i % 4] === '#ff4d5a' ? 'red' : cols[i % 4] === '#4ee3cf' ? 'teal' : 'purple'];
+        const isBulb = i % 3 === 0;
+        pctx.fillStyle = c.deep;
+        pctx.fillRect(sx - (isBulb ? 3 : 2), sy - (isBulb ? 3 : 2), isBulb ? 6 : 4, isBulb ? 6 : 4);
+        pctx.fillStyle = c.hex;
+        pctx.fillRect(sx - (isBulb ? 2 : 1), sy - (isBulb ? 2 : 1), isBulb ? 4 : 2, isBulb ? 4 : 2);
+        if (isBulb) { pctx.fillStyle = '#fff9de'; pctx.fillRect(sx - 1, sy - 1, 2, 2); }
+      }
+    } else {
+      const cfCols = ['#ff4d5a', '#ffd466', '#4ee3cf', '#c47aff', '#fff5cc'];
+      for (let i = 0; i < 18; i++) {
+        const p = ((t * 0.9 + i / 18) % 1);
+        const sx = Math.round(fx - 4 - p * (pw - 32));
+        const sy = Math.round(ph / 2 + Math.sin(t * 3.5 - p * 3.2 + i * 1.7) * 6);
+        pctx.globalAlpha = Math.max(0.1, 1 - p * 0.85);
+        if (trailId === 'snow') {
+          pctx.fillStyle = i % 2 === 0 ? '#e8f7ff' : '#9ad6ff';
+          pctx.fillRect(sx, sy, i % 3 === 0 ? 2 : 1, i % 3 === 0 ? 2 : 1);
+        } else if (trailId === 'confetti') {
+          pctx.fillStyle = cfCols[i % cfCols.length];
+          pctx.fillRect(sx, sy, 2, 2);
+        } else if (trailId === 'stars') {
+          pctx.fillStyle = i % 2 === 0 ? '#ffd466' : '#ffffff';
+          pctx.fillRect(sx - 1, sy, 3, 1);
+          pctx.fillRect(sx, sy - 1, 1, 3);
+        } else {
+          // embers
+          pctx.fillStyle = i % 3 === 0 ? '#fff3b8' : '#ffd466';
+          pctx.fillRect(sx, sy, i % 4 === 0 ? 2 : 1, i % 4 === 0 ? 2 : 1);
+        }
+      }
+      pctx.globalAlpha = 1;
+    }
+
+    // Mini classic flame hero on the right
+    pctx.fillStyle = '#d98a2b';
+    pctx.fillRect(fx - 3, fy - 2, 6, 5);
+    pctx.fillRect(fx - 2, fy - 4, 4, 3);
+    pctx.fillStyle = '#ffd466';
+    pctx.fillRect(fx - 2, fy - 2, 4, 4);
+    pctx.fillStyle = '#fff9de';
+    pctx.fillRect(fx - 1, fy - 1, 2, 2);
+  }
+
+  function animateShopPreviews(ts) {
+    if (shopOverlay.classList.contains('hidden')) { shopPreviewRaf = null; return; }
+    const t = ts / 1000;
+    for (const entry of shopPreviewCanvases) {
+      drawTrailPreview(entry.ctx, entry.id, t, entry.w, entry.h);
+    }
+    shopPreviewRaf = requestAnimationFrame(animateShopPreviews);
+  }
+
   function renderShop() {
     shopCoinsVal.textContent = shop.coins.toLocaleString('ru-RU');
     shopTrailsGrid.innerHTML = '';
+    shopPreviewCanvases = [];
     TRAIL_DEFS.forEach(item => {
       const owned = shop.trails.includes(item.id);
       const active = shop.trail === item.id;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'shop-item' + (active ? ' active' : '');
-      btn.innerHTML = `<span class="shop-item-name">${item.name}</span><span class="shop-item-meta ${active ? 'eq' : ''}">${active ? 'ВЫБРАНО' : (owned ? 'НАДЕТЬ' : item.cost.toLocaleString('ru-RU') + ' очк.')}</span>`;
+      const cv = document.createElement('canvas');
+      cv.className = 'shop-prev';
+      cv.width = 128; cv.height = 28;
+      const pctx = cv.getContext('2d');
+      pctx.imageSmoothingEnabled = false;
+      shopPreviewCanvases.push({ ctx: pctx, id: item.id, w: 128, h: 28 });
+
+      const title = document.createElement('span');
+      title.className = 'shop-item-name';
+      title.textContent = item.name;
+      const meta = document.createElement('span');
+      meta.className = 'shop-item-meta' + (active ? ' eq' : '');
+      meta.textContent = active ? 'ВЫБРАНО' : (owned ? 'НАДЕТЬ' : item.cost.toLocaleString('ru-RU') + ' очк.');
+
+      btn.appendChild(cv);
+      btn.appendChild(title);
+      btn.appendChild(meta);
       btn.addEventListener('click', () => {
         sound.unlock();
         if (owned) { shop.trail = item.id; sound.playCharge('purple'); }
@@ -2520,18 +2620,20 @@
       });
       shopTrailsGrid.appendChild(btn);
     });
+    if (!shopPreviewRaf) shopPreviewRaf = requestAnimationFrame(animateShopPreviews);
   }
   function openShop() {
     sound.unlock();
     titleOverlay.classList.add('hidden');
     endOverlay.classList.add('hidden');
-    renderShop();
     shopOverlay.classList.remove('hidden');
+    renderShop();
   }
   document.getElementById('openShopBtn').addEventListener('click', openShop);
   document.getElementById('endShopBtn').addEventListener('click', openShop);
   document.getElementById('shopCloseBtn').addEventListener('click', () => {
     shopOverlay.classList.add('hidden');
+    if (shopPreviewRaf) { cancelAnimationFrame(shopPreviewRaf); shopPreviewRaf = null; }
     titleOverlay.classList.remove('hidden');
   });
   muteBtn.addEventListener('click', () => {
@@ -3173,7 +3275,23 @@
     // Interactive courtyard props: unlit spruce trees & unlit kiosks!
     for (const p of world.props) {
       if (p.flash > 0) p.flash = Math.max(0, p.flash - dt * 2.8);
-      if (p.type === 'kiosk' && !p.lit) {
+      if (p.type === 'metro' && !p.lit) {
+        const hitX = flameWX > p.x - 10 && flameWX < p.x + p.w + 10;
+        const hitY = flameWY > GROUND_Y - 46 && flameWY < GROUND_Y + 4;
+        if (hitX && hitY) {
+          p.lit = true;
+          p.flash = 1;
+          state.litPropsCount++;
+          state.combo++;
+          if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+          const pts = Math.round(220 * Math.min(8, state.combo) * yardMult);
+          state.score += pts;
+          state.energy = Math.min(100, state.energy + 26 + state.upgrades.yard * 10);
+          sound.playHeartBonus();
+          spawnBurst(p.x + p.w / 2, GROUND_Y - 32, '#ff3344', 20, 62);
+          spawnPopup(p.x + p.w / 2, GROUND_Y - 48, `МЕТРО! +${pts}`, '#ff9aa2', 1);
+        }
+      } else if (p.type === 'kiosk' && !p.lit) {
         const hitX = flameWX > p.x - 10 && flameWX < p.x + p.w + 10;
         const hitY = flameWY > GROUND_Y - 46 && flameWY < GROUND_Y + 4;
         if (hitX && hitY) {
@@ -4365,16 +4483,26 @@
         ctx.fillStyle = '#8fa3b8';
         ctx.fillRect(sx + 14, GROUND_Y - 12, 1, 10);
         ctx.fillRect(sx + mw - 15, GROUND_Y - 12, 1, 10);
-        // Iconic glowing red neon «М» sign standing proud on roof!
+        // Iconic red neon «М» sign — starts dim & pulsing until ignited by the flame!
         const mx = sx + Math.floor(mw / 2);
         const msy = my - 13;
-        drawPixelGlow(mx, msy + 4, 16, '255,55,65', 0.34);
-        ctx.fillStyle = '#ff3344';
+        if (p.lit) {
+          drawPixelGlow(mx, msy + 4, 18, '255,55,65', 0.38);
+          ctx.fillStyle = '#ff3344';
+        } else {
+          const pulse = 0.45 + 0.4 * Math.sin(state.time * 4.5 + p.x * 0.1);
+          drawPixelGlow(mx, msy + 4, 12, '255,65,75', 0.14 * pulse);
+          ctx.fillStyle = `rgba(180,58,68,${(0.5 + pulse * 0.4).toFixed(3)})`;
+        }
         ctx.fillRect(mx - 5, msy, 2, 9);
         ctx.fillRect(mx + 3, msy, 2, 9);
         ctx.fillRect(mx - 3, msy + 2, 2, 2);
         ctx.fillRect(mx + 1, msy + 2, 2, 2);
         ctx.fillRect(mx - 1, msy + 4, 2, 3);
+        if (p.flash > 0) {
+          ctx.fillStyle = `rgba(255,244,200,${(p.flash * 0.55).toFixed(3)})`;
+          ctx.fillRect(sx - 2, my - 14, mw + 4, mh + 16);
+        }
       } else if (p.type === 'garage') {
         const gw = p.w, gh = 26;
         const gy = GROUND_Y - gh;
