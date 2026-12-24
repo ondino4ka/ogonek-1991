@@ -867,6 +867,96 @@
     .stats-grid { gap: 7px; }
     .stat-val { font-size: 17px; }
   }
+
+  /* Landscape mobile phones (e.g. 851x393 / 844x390): single compact locked row,
+     zero wrapping, zero jump, mini timer bars instead of long text strip!
+     Big desktop screens (height > 520px) stay 100% untouched. */
+  @media (max-height: 520px) and (min-width: 641px) {
+    #hud {
+      top: max(4px, env(safe-area-inset-top));
+      left: max(8px, env(safe-area-inset-left));
+      right: max(8px, env(safe-area-inset-right));
+      transform: none;
+      width: auto;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    #hud .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+    }
+    #hud .hud-box {
+      height: 24px;
+      padding: 0 6px;
+      gap: 4px;
+      font-size: 10.5px;
+      line-height: 1;
+      white-space: nowrap;
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .energy-wrap { width: 58px; height: 8px; }
+    .spark-dot { width: 9px; height: 9px; }
+    #relicCountVal, #levelVal, #districtVal {
+      display: inline-block;
+      min-width: 1.5ch;
+      text-align: center;
+    }
+    #scoreVal {
+      display: inline-block;
+      min-width: 5.5ch;
+      text-align: right;
+    }
+    #pauseBtn, #muteBtn, #vibBtn {
+      width: 24px !important;
+      height: 24px !important;
+      padding: 0 !important;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px !important;
+      line-height: 1 !important;
+      box-sizing: border-box;
+      flex-shrink: 0;
+    }
+    /* Dynamic pills float cleanly right below the slim bar — NEVER push or wrap! */
+    #comboBox, #snakeBox, #buffsBox {
+      position: absolute;
+      top: 28px;
+      height: 19px !important;
+      font-size: 9.5px !important;
+      padding: 0 6px !important;
+      background: rgba(9, 16, 30, 0.62) !important;
+      border-width: 1px !important;
+      box-shadow: none !important;
+    }
+    #comboBox { left: 0; border-color: rgba(255, 212, 102, 0.45) !important; }
+    #snakeBox { left: 96px; border-color: rgba(196, 122, 255, 0.45) !important; }
+    #buffsBox .buff-desktop-txt { display: none; }
+    #buffsBox .buff-chip[data-active="1"] { display: inline-flex; }
+    #buffsBox {
+      right: 0;
+      left: auto;
+      height: auto !important;
+      padding: 0 !important;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      display: flex;
+      gap: 4px;
+    }
+  }
 </style>
 </head>
 <body>
