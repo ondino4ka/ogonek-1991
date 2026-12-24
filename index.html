@@ -712,6 +712,7 @@
       </div>
       <button id="pauseBtn" type="button" title="Пауза (P / Esc)" style="pointer-events:auto;cursor:pointer;background:rgba(9,16,30,0.80);border:2px solid rgba(110,148,190,0.55);color:var(--text);font-family:inherit;font-size:13px;font-weight:700;padding:5px 9px;box-shadow:0 3px 0 rgba(4,8,16,0.65);">⏸</button>
       <button id="muteBtn" type="button" title="Звук">♪</button>
+      <button id="vibBtn" type="button" title="Вибрация (Android)" style="display:none;pointer-events:auto;cursor:pointer;background:rgba(9,16,30,0.80);border:2px solid rgba(110,148,190,0.55);color:var(--text);font-family:inherit;font-size:13px;font-weight:700;padding:5px 8px;box-shadow:0 3px 0 rgba(4,8,16,0.65);">≋</button>
     </div>
   </div>
 
@@ -739,7 +740,7 @@
         <div class="legend-item"><span class="dot" style="background:#4ee3cf;"></span>Зажигайте ёлки, ларьки и качайтесь</div>
       </div>
       <div class="btn-row">
-        <button class="btn" id="startBtn" type="button">ЗАЖЕЧЬ ДВОР</button>
+        <button class="btn" id="startBtn" type="button">ПОЛЕТЕЛИ</button>
         <button class="btn m3" id="startWsBtn" type="button">≈ ЗМЕЙКА</button>
         <button class="btn calm" id="startCalmBtn" type="button">☽ ПРОГУЛКА</button>
         <button class="btn calm" id="openShopBtn" type="button">★ КИОСК</button>
@@ -1290,6 +1291,15 @@
     }
   }
   const sound = new SoundEngine();
+
+  // Lightweight mobile haptic feedback (Android Vibration API; silently skipped on iOS/desktop)
+  let vibEnabled = localStorage.getItem('ogonek1991_vib') !== '0';
+  function vibrate(pattern) {
+    if (!vibEnabled) return;
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try { navigator.vibrate(pattern); } catch {}
+    }
+  }
 
   // =========================================================================
   // 3. PIXEL-ART SPRITE & SCENE HELPERS
@@ -2571,6 +2581,26 @@
   const pauseBtn = document.getElementById('pauseBtn');
   const calmBar = document.getElementById('calmBar');
   const muteBtn = document.getElementById('muteBtn');
+  const vibBtn = document.getElementById('vibBtn');
+  const isMobileDevice = (
+    (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+    /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '')
+  );
+  const vibSupported = isMobileDevice && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+  if (vibBtn) {
+    if (vibSupported) {
+      vibBtn.style.display = 'inline-block';
+      vibBtn.style.opacity = vibEnabled ? '1' : '0.45';
+      vibBtn.addEventListener('click', () => {
+        vibEnabled = !vibEnabled;
+        try { localStorage.setItem('ogonek1991_vib', vibEnabled ? '1' : '0'); } catch {}
+        vibBtn.style.opacity = vibEnabled ? '1' : '0.45';
+        if (vibEnabled) vibrate(15);
+      });
+    } else {
+      vibBtn.style.display = 'none';
+    }
+  }
 
   function startCalmMode() {
     sound.unlock();
@@ -3253,6 +3283,7 @@
       f.invuln = 1.4;
       state.shake = 4.5;
       sound.playHurt();
+      vibrate([45, 30, 60]);
       spawnPopup(flameWX, flameWY - 10, 'ОСТЫЛ!', '#8ce8ff', 1);
       spawnBurst(flameWX, flameWY, '#8ce8ff', 14, 52);
       if (state.sparks <= 0) {
@@ -3301,6 +3332,7 @@
         state.lastLitWin = null;
         state.shake = 4.0;
         sound.playHurt();
+        vibrate([45, 30, 60]);
         spawnBurst(g.x, g.y, col, 14, 54);
         spawnPopup(flameWX, flameWY - 10, `${lbl} -${dmg}`, col, 1);
         if (state.energy <= 0) {
@@ -3384,6 +3416,7 @@
               state.flashAlpha = 0.22;
               state.shake = 2.5;
               sound.playHeartBonus();
+              vibrate([18, 25, 28]);
               spawnBurst(win.x + win.w / 2, win.y + win.h / 2, COLORS[f.color].hex, 22, 76);
               spawnPopup(win.x + win.w / 2, win.y - 10, 'В САМОЕ СЕРДЦЕ!', COLORS[f.color].soft, 1);
               spawnPopup(win.x + win.w / 2, win.y + 4, `+${pts}`, '#ffd466', 1);
@@ -3393,6 +3426,7 @@
               const pts = Math.round(100 * Math.min(8, state.combo) * garlandMult);
               state.score += pts;
               sound.playLightWindow(state.combo);
+              vibrate(12);
               spawnBurst(win.x + win.w / 2, win.y + win.h / 2, COLORS[f.color].hex, 12, 48);
               const lbl = wrongKeyPenalty > 0 ? `+${pts} (ЧУЖОЙ)` : (state.combo >= 2 ? `+${pts} ×${state.combo}` : `+${pts}`);
               spawnPopup(win.x + win.w / 2, win.y - 4, lbl, wrongKeyPenalty > 0 ? '#ffb3ba' : '#fff2c2', 1);
@@ -3405,6 +3439,7 @@
             f.invuln = 1.4;
             state.shake = 4;
             sound.playHurt();
+            vibrate([45, 30, 60]);
             spawnPopup(flameWX, flameWY - 10, 'ИСКРА!', '#ff7d85', 1);
             spawnBurst(flameWX, flameWY, '#ff4d5a', 14, 52);
             if (state.sparks <= 0) {
@@ -3438,6 +3473,7 @@
           state.score += pts;
           state.energy = Math.min(100, state.energy + 26 + state.upgrades.yard * 10);
           sound.playHeartBonus();
+          vibrate([18, 25, 28]);
           spawnBurst(p.x + p.w / 2, GROUND_Y - 32, '#ff3344', 20, 62);
           spawnPopup(p.x + p.w / 2, GROUND_Y - 48, `МЕТРО! +${pts}`, '#ff9aa2', 1);
         }
@@ -3454,6 +3490,7 @@
           state.score += pts;
           state.energy = Math.min(100, state.energy + 28 + state.upgrades.yard * 10);
           sound.playHeartBonus();
+          vibrate([18, 25, 28]);
           spawnBurst(p.x + p.w / 2, GROUND_Y - 22, '#ffd466', 18, 56);
           spawnPopup(p.x + p.w / 2, GROUND_Y - 48, `ЛАРЁК! +${pts}`, '#ffe599', 1);
           if (state.lastLitWin) {
@@ -3480,6 +3517,7 @@
           state.score += pts;
           state.energy = Math.min(100, state.energy + 18 + state.upgrades.yard * 8);
           sound.playLightWindow(state.combo + 1);
+          vibrate(14);
           spawnBurst(p.x, GROUND_Y - 20, '#4ee3cf', 16, 50);
           spawnPopup(p.x, GROUND_Y - 44, `ЁЛОЧКА! +${pts}`, '#b8fff6', 1);
         }
@@ -3512,6 +3550,7 @@
         state.score += 300;
         state.energy = Math.min(100, state.energy + 30);
         sound.playRelic();
+        vibrate([15, 20, 20]);
         spawnBurst(r.x, r.y, '#ffd466', 20, 62);
         // Apply temporary atmospheric buff for the first 6 relics!
         let buffNote = '';
@@ -3542,6 +3581,7 @@
         state.flashColor = '255,190,110';
         state.flashAlpha = 0.16;
         sound.playWin();
+        vibrate([22, 30, 35]);
         spawnBurst(st.x, st.y, '#ff4d5a', 28, 86);
         spawnBurst(st.x, st.y, '#ffd466', 22, 60);
         spawnPopup(st.x, st.y - 16, `КВАРТАЛ ${st.district}! +500`, '#ffd466', 1);
@@ -5127,6 +5167,7 @@
       }
       wsMsgEl.textContent = 'ВЕСЬ ДОМ ЗАЖЖЁН! ПОБЕДА!';
       sound.playWin();
+      vibrate([25, 30, 25, 30, 45]);
       wsSyncHUD();
       wsShowEndCard(true, isNewBest);
       return;
@@ -5152,6 +5193,7 @@
     if (nx < 0 || nx >= WS_COLS || ny < 0 || ny >= WS_ROWS || ws.snake.some(s => s.x === nx && s.y === ny)) {
       ws.dead = true;
       sound.playHurt();
+      vibrate([60, 40, 80]);
       let isNewBest = false;
       if (ws.score > ws.best) {
         ws.best = ws.score;
@@ -5173,6 +5215,7 @@
       ws.snake.unshift({ x: nx, y: ny, c: ws.food.c });
       ws.score += 100;
       sound.playLightWindow(Math.min(8, Math.floor(ws.snake.length / 2)));
+      vibrate(15);
       const fx = WS_OX + nx * WS_CW + 12, fy = WS_OY + ny * WS_CH + 9;
       spawnBurst(state.camX + fx, fy, COLORS[ws.food.c].hex, 16, 52);
       spawnPopup(state.camX + fx, fy - 6, '+100', COLORS[ws.food.c].soft, 1);
