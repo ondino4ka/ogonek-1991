@@ -3263,17 +3263,26 @@
       state.energy = 52;
     }
 
+    // While Dove «Тихий вечер» is active, keep sweeping away enemies before they enter the screen
+    // so after peace ends, new enemies glide in smoothly from the right edge instead of popping in!
+    if (bf.peace > 0) {
+      world.gusts = world.gusts.filter(g => g.x > state.camX + W + 40);
+    }
+
     // Update & collide with varied winter hazards (suppressed by Dove «Тихий вечер» or Cat «Уютный двор»!)
     const hazSlow = bf.slowTime > 0 ? 0.68 : 1;
     for (const g of world.gusts) {
       if (g.kind === 'crow') {
         g.x -= (36 + (state.district - 1) * 5) * hazSlow * dt;
-        g.y = g.baseY + Math.sin(state.time * 4.6 * hazSlow + g.phase) * 12;
+        g.phase += 4.6 * hazSlow * dt;
+        g.y = g.baseY + Math.sin(g.phase) * 12;
       } else if (g.kind === 'snowball') {
         g.x -= (48 + (state.district - 1) * 6) * hazSlow * dt;
-        g.y = g.baseY + Math.abs(Math.sin(state.time * 2.5 * hazSlow + g.phase)) * -24;
+        g.phase += 2.5 * hazSlow * dt;
+        g.y = g.baseY + Math.abs(Math.sin(g.phase)) * -24;
       } else {
-        g.y = g.baseY + Math.sin(state.time * g.spd * hazSlow + g.phase) * g.amp;
+        g.phase += g.spd * hazSlow * dt;
+        g.y = g.baseY + Math.sin(g.phase) * g.amp;
       }
 
       if (g.hitCool > 0) g.hitCool -= dt;
@@ -3509,7 +3518,7 @@
         if (r.type === 'hammer')        { bf.doubleScore = 8; buffNote = ' · ×2 ОЧКИ 8с'; }
         else if (r.type === 'cassette') { bf.slowTime = 7;    buffNote = ' · СЛОУ 7с'; }
         else if (r.type === 'cat')      { bf.shield = 8;      buffNote = ' · ЩИТ 8с'; }
-        else if (r.type === 'dove')     { bf.peace = 9;       buffNote = ' · МИР 9с'; }
+        else if (r.type === 'dove')     { bf.peace = 9; world.gusts = world.gusts.filter(g => g.x > state.camX + W + 40); buffNote = ' · МИР 9с'; }
         else if (r.type === 'star')     { bf.radiance = 7;    buffNote = ' · СИЯНИЕ 7с'; }
         else if (r.type === 'mandarin') { bf.warmth = 8;      buffNote = ' · ТЕПЛО 8с'; }
         spawnPopup(r.x, r.y - 10, RELIC_META[safeIdx].label + buffNote, '#ffe696', 1);
