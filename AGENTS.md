@@ -22,7 +22,7 @@
 - **Пиксельный шрифт:** `drawPixelText()` (4×5, кириллица, латиница, цифры и символы).
 - **Аудио:** процедурный Web Audio `SoundEngine` — **8 спокойных ностальгических мелодий** (никаких активных синтвейв-треков 90-х).
 - **Симуляция и рендер:**
-  - `createWorld()`, `generateNextBuilding()`, `ensureWorldAhead()`, `pruneWorldBehind()` — бесконечный стриминг кварталов (по 8 зданий на квартал).
+  - `createWorld()`, `generateNextBuilding()`, `ensureWorldAhead()`, `pruneWorldBehind()` — бесконечный стриминг кварталов (по `BUILDINGS_PER_DISTRICT = 11` зданий на квартал).
   - `update(dt)` и `render()` — основной цикл.
   - `ws*` (`wsStep`, `wsDrawOnMainCanvas`, `openWS`, `closeWS`, `wsCalcSpeedMs`, `wsShowEndCard`) — отдельный режим классической змейки по окнам на **основном холсте** (`state.mode = 'wsnake'`).
 - **Сохранения (`localStorage`):**
